@@ -1,7 +1,8 @@
 <!doctype html>
-<!-- index.html — page shell for Midnight Escape: the HUD, the one-room
-     observatory scene with its labelled hotspots, the inventory bar, the
-     safe keypad overlay and the title / victory / failure screens. -->
+<!-- index.html — page shell for Midnight Escape: the HUD with its feature
+     strip (locks, clues, Star-Notes, badges, moon phase), the one-room
+     observatory scene with 22 labelled hotspots, the clue journal panel,
+     the inventory bar, the safe keypad overlay and the screens. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -12,25 +13,36 @@
 <body>
 <div id="stage">
   <header id="hud">
-    <div id="objectiveBox">
-      <div id="objectiveTitle">Midnight Escape</div>
-      <div id="objectiveNext">The observatory door has locked itself…</div>
+    <div id="hudRow">
+      <div id="objectiveBox">
+        <div id="objectiveTitle">Midnight Escape</div>
+        <div id="objectiveNext">The observatory door has locked itself…</div>
+      </div>
+      <div id="lockChips" aria-label="Lock progress">
+        <span class="lockChip" id="chipLock1">1 · Book Code</span>
+        <span class="lockChip" id="chipLock2">2 · Moon &amp; Safe</span>
+        <span class="lockChip" id="chipLock3">3 · Crystal Door</span>
+      </div>
+      <div id="timerBox">
+        <div id="timerLabel">LANTERN</div>
+        <div id="timer">6:00</div>
+      </div>
+      <button id="hintBtn" type="button">Hint (−10s)</button>
+      <button id="soundBtn" type="button" aria-label="Toggle sound">🔊 Sound</button>
     </div>
-    <div id="lockChips" aria-label="Lock progress">
-      <span class="lockChip" id="chipLock1">1 · Book Code</span>
-      <span class="lockChip" id="chipLock2">2 · Potion &amp; Safe</span>
-      <span class="lockChip" id="chipLock3">3 · Crystal Door</span>
+    <div id="featureStrip" aria-label="Progress: locks, clues, star-notes, badges, moon phase">
+      <span class="feat" id="featLocks">🔒 Locks 0/3</span>
+      <span class="feat" id="featClues">📖 Clues 0</span>
+      <span class="feat" id="featNotes">⭐ Notes 0/3</span>
+      <span class="feat" id="featBadges">🏅 Badges 0/8</span>
+      <span id="badgeIcons" aria-label="Achievement badges"></span>
+      <span class="feat" id="featMoon">☾ Moon —</span>
+      <button id="journalBtn" type="button">📖 Journal (J)</button>
     </div>
-    <div id="timerBox">
-      <div id="timerLabel">LANTERN</div>
-      <div id="timer">6:00</div>
-    </div>
-    <button id="hintBtn" type="button">Hint (−10s)</button>
-    <button id="soundBtn" type="button" aria-label="Toggle sound">🔊 Sound</button>
   </header>
 
   <main id="room" aria-label="The locked observatory, one room">
-    <svg id="roomArt" viewBox="0 0 1280 540" preserveAspectRatio="none" aria-hidden="true">
+    <svg id="roomArt" viewBox="0 0 1280 500" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#2b3350"/><stop offset="0.7" stop-color="#1d2338"/><stop offset="1" stop-color="#141a2c"/>
@@ -45,60 +57,98 @@
           <stop offset="0" stop-color="#bcd3ff" stop-opacity="0.5"/><stop offset="1" stop-color="#bcd3ff" stop-opacity="0"/>
         </radialGradient>
       </defs>
-      <rect width="1280" height="540" fill="url(#wallGrad)"/>
-      <rect y="470" width="1280" height="70" fill="#241a12"/>
-      <rect y="462" width="1280" height="10" fill="#3a2a1a"/>
+      <rect width="1280" height="500" fill="url(#wallGrad)"/>
+      <rect y="432" width="1280" height="68" fill="#241a12"/>
+      <rect y="424" width="1280" height="10" fill="#3a2a1a"/>
       <!-- stone courses -->
       <g stroke="#11162a" stroke-width="2" opacity="0.55">
-        <path d="M0 120 H1280 M0 240 H1280 M0 360 H1280"/>
-        <path d="M160 0 V120 M480 0 V120 M800 0 V120 M1120 0 V120 M320 120 V240 M640 120 V240 M960 120 V240 M160 240 V360 M480 240 V360 M800 240 V360 M1120 240 V360"/>
+        <path d="M0 110 H1280 M0 220 H1280 M0 330 H1280"/>
+        <path d="M160 0 V110 M480 0 V110 M800 0 V110 M1120 0 V110 M320 110 V220 M640 110 V220 M960 110 V220 M160 220 V330 M480 220 V330 M800 220 V330 M1120 220 V330"/>
       </g>
       <!-- arched window with night sky -->
       <g>
-        <path d="M545 215 V95 a95 85 0 0 1 190 0 V215 Z" fill="url(#skyGrad)" stroke="#54432c" stroke-width="10"/>
-        <circle cx="640" cy="105" r="70" fill="url(#moonGlow)"/>
-        <circle cx="668" cy="88" r="24" fill="#e8efff"/>
-        <circle cx="658" cy="82" r="21" fill="#16224d"/>
+        <path d="M545 198 V88 a95 80 0 0 1 190 0 V198 Z" fill="url(#skyGrad)" stroke="#54432c" stroke-width="10"/>
+        <circle cx="640" cy="100" r="66" fill="url(#moonGlow)"/>
+        <circle cx="668" cy="82" r="22" fill="#e8efff"/>
+        <circle cx="658" cy="77" r="19" fill="#16224d"/>
         <g fill="#dfe9ff">
-          <circle cx="575" cy="70" r="2.4"/><circle cx="600" cy="120" r="1.8"/><circle cx="705" cy="130" r="2.2"/>
-          <circle cx="690" cy="60" r="1.6"/><circle cx="560" cy="150" r="1.7"/><circle cx="720" cy="95" r="1.5"/>
-          <circle cx="625" cy="160" r="1.6"/><circle cx="585" cy="185" r="1.4"/><circle cx="700" cy="180" r="1.8"/>
+          <circle cx="575" cy="64" r="2.4"/><circle cx="600" cy="112" r="1.8"/><circle cx="705" cy="122" r="2.2"/>
+          <circle cx="690" cy="54" r="1.6"/><circle cx="560" cy="140" r="1.7"/><circle cx="720" cy="88" r="1.5"/>
+          <circle cx="625" cy="150" r="1.6"/><circle cx="585" cy="172" r="1.4"/><circle cx="700" cy="168" r="1.8"/>
         </g>
-        <path d="M640 18 V215 M545 140 H735" stroke="#54432c" stroke-width="7"/>
+        <path d="M640 14 V198 M545 130 H735" stroke="#54432c" stroke-width="7"/>
       </g>
       <!-- zone glows -->
-      <ellipse cx="200" cy="270" rx="230" ry="250" fill="url(#lanternGlow)" opacity="0.5"/>
-      <ellipse cx="640" cy="330" rx="220" ry="220" fill="url(#lanternGlow)" opacity="0.65"/>
-      <ellipse cx="1040" cy="270" rx="240" ry="250" fill="url(#moonGlow)" opacity="0.55"/>
-      <!-- hanging lantern -->
+      <ellipse cx="200" cy="250" rx="230" ry="235" fill="url(#lanternGlow)" opacity="0.5"/>
+      <ellipse cx="640" cy="310" rx="220" ry="205" fill="url(#lanternGlow)" opacity="0.65"/>
+      <ellipse cx="1040" cy="250" rx="240" ry="235" fill="url(#moonGlow)" opacity="0.55"/>
+      <!-- hanging lanterns -->
       <g>
-        <line x1="640" y1="0" x2="640" y2="34" stroke="#0d0d12" stroke-width="4"/>
-        <rect x="622" y="34" width="36" height="46" rx="6" fill="#2c2114" stroke="#8a6a35" stroke-width="3"/>
-        <circle cx="640" cy="57" r="11" fill="#ffd98f"/>
+        <line x1="640" y1="0" x2="640" y2="30" stroke="#0d0d12" stroke-width="4"/>
+        <rect x="623" y="30" width="34" height="42" rx="6" fill="#2c2114" stroke="#8a6a35" stroke-width="3"/>
+        <circle cx="640" cy="51" r="10" fill="#ffd98f"/>
+        <line x1="180" y1="0" x2="180" y2="22" stroke="#0d0d12" stroke-width="3"/>
+        <rect x="167" y="22" width="26" height="32" rx="5" fill="#2c2114" stroke="#8a6a35" stroke-width="2"/>
+        <circle cx="180" cy="38" r="7" fill="#ffd98f"/>
+        <line x1="1080" y1="0" x2="1080" y2="22" stroke="#0d0d12" stroke-width="3"/>
+        <rect x="1067" y="22" width="26" height="32" rx="5" fill="#2c2114" stroke="#8a6a35" stroke-width="2"/>
+        <circle cx="1080" cy="38" r="7" fill="#ffd98f"/>
       </g>
-      <!-- rug -->
-      <ellipse cx="640" cy="500" rx="330" ry="26" fill="#3d2436" opacity="0.8"/>
-      <ellipse cx="640" cy="500" rx="260" ry="18" fill="#54304a" opacity="0.8"/>
+      <!-- bookshelf props, left wall -->
+      <g opacity="0.9">
+        <rect x="18" y="392" width="150" height="8" fill="#453216"/>
+        <rect x="28" y="360" width="16" height="32" fill="#5d3a73"/><rect x="46" y="364" width="14" height="28" fill="#96621c"/>
+        <rect x="62" y="358" width="16" height="34" fill="#26336e"/><rect x="80" y="366" width="13" height="26" fill="#1c5f53"/>
+        <circle cx="128" cy="374" r="16" fill="none" stroke="#8a6a35" stroke-width="3"/>
+        <path d="M112 374 H144 M128 358 V390" stroke="#8a6a35" stroke-width="2"/>
+      </g>
+      <!-- star rug -->
+      <ellipse cx="640" cy="462" rx="340" ry="24" fill="#3d2436" opacity="0.85"/>
+      <ellipse cx="640" cy="462" rx="268" ry="17" fill="#54304a" opacity="0.85"/>
+      <ellipse cx="640" cy="462" rx="180" ry="11" fill="none" stroke="#ffca7a" stroke-width="1.5" opacity="0.6"/>
+      <g fill="#ffca7a" opacity="0.8">
+        <path d="M470 462 l4 8 8 1 -6 6 1 8 -7-4 -7 4 1-8 -6-6 8-1z"/>
+        <path d="M800 462 l4 8 8 1 -6 6 1 8 -7-4 -7 4 1-8 -6-6 8-1z"/>
+      </g>
     </svg>
+    <div id="windowGlow" aria-hidden="true"></div>
 
-    <!-- LEFT: star chart + books + drawer -->
+    <!-- LEFT: star chart + books + drawer + portrait/clock/candles -->
     <section class="zone" id="zoneLeft">
       <button class="panelBtn" id="chartBtn" type="button" data-action="inspect-chart">
         <span class="panelTitle">★ STAR CHART — press the books in this order</span>
         <span id="chartOrder"></span>
+        <span id="chartMoon"></span>
+      </button>
+      <button class="hotspot mini" id="portraitBtn" type="button" data-action="inspect-portrait" title="Alchemist Portrait — examinable">
+        <span class="miniArt" id="portraitArt">🧙‍♀️</span><span class="chip" id="portraitChip">Portrait</span>
       </button>
       <div id="shelf">
         <div id="bookRow"></div>
         <div id="shelfBoard"></div>
       </div>
+      <button class="hotspot mini" id="clockBtn" type="button" data-action="inspect-clock" title="Wall Clock — examinable">
+        <span class="miniArt">🕰️</span><span class="chip">Clock</span>
+      </button>
       <button class="hotspot" id="drawerBtn" type="button" data-action="drawer">
         <span id="drawerFace"><span id="drawerKnob"></span><span id="keyGlint">🗝</span></span>
         <span class="chip" id="drawerChip">Hidden Drawer</span>
       </button>
+      <button class="hotspot mini" id="candlesBtn" type="button" data-action="inspect-candles" title="Candle Stand — examinable">
+        <span class="miniArt">🕯️</span><span class="chip">Candles</span>
+      </button>
     </section>
 
-    <!-- MIDDLE: cabinet + alchemy table + telescope -->
+    <!-- MIDDLE: moon dial + globe + cabinet + table/lens + telescope + rug -->
     <section class="zone" id="zoneMid">
+      <button class="hotspot" id="moonDialBtn" type="button" data-action="moon" title="Moon Dial — click to turn the phase">
+        <span id="moonDialFace"><span id="moonGlyph">🌑</span></span>
+        <span id="moonCaption">→ 🌕 Full Moon</span>
+        <span class="chip" id="moonChip">Moon Dial — click to turn</span>
+      </button>
+      <button class="hotspot mini" id="globeBtn" type="button" data-action="inspect-globe" title="Star Globe — examinable">
+        <span class="miniArt" id="globeArt">🌐</span><span class="chip" id="globeChip">Star Globe</span>
+      </button>
       <div id="cabinet">
         <div id="cabinetGlass">
           <button class="itemBtn" id="flaskBtn" type="button" data-action="flask"><span class="itemIcon">⚗</span><span class="chip">Empty Flask</span></button>
@@ -113,12 +163,18 @@
       <button class="hotspot" id="tableBtn" type="button" data-action="inspect-table">
         <span id="tableArt">🧪 ⚖ 🕯</span><span class="chip">Alchemy Table</span>
       </button>
+      <button class="hotspot" id="lensBtn" type="button" data-action="lens" title="Star Lens — take it">
+        <span id="lensArt">🔍</span><span class="chip">Star Lens</span>
+      </button>
       <button class="hotspot" id="telescopeBtn" type="button" data-action="inspect-telescope">
-        <span id="telescopeArt">🔭</span><span class="chip">Telescope</span>
+        <span id="telescopeArt">🔭</span><span class="chip" id="telescopeChip">Telescope</span>
+      </button>
+      <button class="hotspot" id="rugBtn" type="button" data-action="inspect-rug" title="Star Rug — examinable">
+        <span id="rugArt">✦ ☾ ★ ☀ ✦</span><span class="chip">Star Rug</span>
       </button>
     </section>
 
-    <!-- RIGHT: mirror + safe + crystal door -->
+    <!-- RIGHT: mirror + safe + plant + crystal door -->
     <section class="zone" id="zoneRight">
       <button class="hotspot" id="mirrorBtn" type="button" data-action="mirror">
         <span id="mirrorGlass"><span id="mirrorCode"></span></span>
@@ -127,6 +183,9 @@
       <button class="hotspot" id="safeBtn" type="button" data-action="safe">
         <span id="safeBox"><span id="safeDoor">🔢</span><span id="crystalInSafe">◆</span></span>
         <span class="chip" id="safeChip">Safe — 4-digit keypad</span>
+      </button>
+      <button class="hotspot mini" id="plantBtn" type="button" data-action="inspect-plant" title="Moon Plant — examinable">
+        <span class="miniArt">🪴</span><span class="chip">Moon Plant</span>
       </button>
       <div id="door">
         <button class="panelBtn" id="plaqueBtn" type="button" data-action="inspect-plaque">
@@ -158,16 +217,26 @@
         <button type="button" data-action="keypad-enter" id="keypadEnter">Enter ↵</button>
         <button type="button" data-action="keypad-close">Close ✕</button>
       </div>
-      <div id="keypadHint">Keyboard digits work too · Esc closes</div>
+      <div id="keypadHint">Keyboard digits work too · Esc closes · code is in your journal (J)</div>
     </div>
   </main>
+
+  <aside id="journalPanel" hidden aria-label="Clue journal">
+    <div id="journalHead">
+      <span id="journalHeading">📖 Clue Journal</span>
+      <span id="journalCount">0 clues</span>
+      <button id="journalClose" type="button" aria-label="Close journal">✕</button>
+    </div>
+    <div id="journalEntries"></div>
+    <div id="journalFoot">Clues are recorded automatically. Press J or Esc to close.</div>
+  </aside>
 
   <div id="messageBar" role="status" aria-live="polite"></div>
 
   <footer id="inventoryBar">
     <div id="inventoryLabel">INVENTORY<span id="inventoryHelp">Click an item to select it, then click where to use it. Select one item, then click another to combine.</span></div>
     <div id="inventorySlots"></div>
-    <div id="controlsHelp">Mouse: click hotspots · Keys: digits = keypad · H hint · M mute · Esc close keypad · R restart</div>
+    <div id="controlsHelp">Mouse: click the 22 hotspots · Keys: digits = keypad · J journal · H hint · M mute · Esc close · R restart · ⭐ 3 Star-Notes hide at the telescope, globe and portrait</div>
   </footer>
 
   <div id="screenOverlay"></div>
