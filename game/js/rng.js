@@ -1,5 +1,6 @@
 // rng.js — seeded randomness and per-run puzzle generation: the star-chart
-// book order, the safe code and the dawn-dial order for one escape attempt.
+// book order, the moon-phase target, the safe code and the dawn-dial order
+// for one escape attempt.
 
 export const SYMBOLS = [
   { id: 'moon', glyph: '☾', name: 'Moon' },
@@ -10,6 +11,24 @@ export const SYMBOLS = [
 
 export function symbolById(id) {
   return SYMBOLS.find((s) => s.id === id) ?? SYMBOLS[0];
+}
+
+// The eight moon phases the window dial can show. The star chart names
+// tonight's phase; the dial must be turned to match before the mirror
+// will hold potion light.
+export const MOON_PHASES = [
+  { glyph: '🌑', name: 'New Moon' },
+  { glyph: '🌒', name: 'Waxing Crescent' },
+  { glyph: '🌓', name: 'First Quarter' },
+  { glyph: '🌔', name: 'Waxing Gibbous' },
+  { glyph: '🌕', name: 'Full Moon' },
+  { glyph: '🌖', name: 'Waning Gibbous' },
+  { glyph: '🌗', name: 'Last Quarter' },
+  { glyph: '🌘', name: 'Waning Crescent' },
+];
+
+export function moonPhaseAt(index) {
+  return MOON_PHASES[((index % 8) + 8) % 8];
 }
 
 // mulberry32: a tiny deterministic PRNG so ?seed= reproduces a run exactly.
@@ -33,9 +52,10 @@ function shuffled(rand, items) {
   return out;
 }
 
-// Build one run's three puzzles from a seed. The book order and the dial
-// order are drawn independently so the second cannot be copied from the
-// first; the shelf display order differs from the click order.
+// Build one run's puzzles from a seed. The book order and the dial order
+// are drawn independently so the second cannot be copied from the first;
+// the shelf display order differs from the click order. The moon dial
+// starts two to five clicks away from tonight's phase.
 export function generatePuzzles(seed) {
   const rand = mulberry32(seed);
   const ids = SYMBOLS.map((s) => s.id);
@@ -44,6 +64,8 @@ export function generatePuzzles(seed) {
   if (shelfOrder.join() === bookOrder.join()) {
     shelfOrder = [...shelfOrder.slice(1), shelfOrder[0]];
   }
+  const moonTarget = Math.floor(rand() * 8);
+  const moonStart = (moonTarget - (2 + Math.floor(rand() * 4)) + 8) % 8;
   let code = '';
   for (let i = 0; i < 4; i++) code += String(Math.floor(rand() * 10));
   const dialTarget = shuffled(rand, ids).slice(0, 3);
@@ -51,10 +73,14 @@ export function generatePuzzles(seed) {
   if (dialStart.join() === dialTarget.join()) {
     dialStart = dialStart.map((id, i) => (i === 0 ? ids[(ids.indexOf(id) + 1) % ids.length] : id));
   }
-  return { bookOrder, shelfOrder, code, dialTarget, dialStart };
+  return { bookOrder, shelfOrder, moonTarget, moonStart, code, dialTarget, dialStart };
 }
 
 export function nextSymbol(id) {
   const i = SYMBOLS.findIndex((s) => s.id === id);
   return SYMBOLS[(i + 1) % SYMBOLS.length].id;
+}
+
+export function nextMoonPhase(index) {
+  return (index + 1) % 8;
 }

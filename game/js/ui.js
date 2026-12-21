@@ -1,19 +1,25 @@
-// ui.js — the heads-up display: objective banner, lock progress, timer,
-// inventory bar, safe keypad overlay and the title / victory / failure
-// screens.
+// ui.js — the heads-up display: objective banner, lock progress, the
+// feature strip (clues, Star-Notes, badges, moon phase), timer, clue
+// journal panel, inventory bar, safe keypad overlay and the title /
+// victory / failure screens.
 
-import { ITEMS, TIME_TOTAL, formatTime, gradeFor, locksSolved, objectiveFor, secondsSinceProgress } from './state.js';
+import { moonPhaseAt } from './rng.js';
+import {
+  BADGES, ITEMS, TIME_TOTAL, badgesCount, cluesFound, endingTierFor,
+  formatTime, gradeFor, locksSolved, notesCount, objectiveFor,
+  secondsSinceProgress,
+} from './state.js';
 
 const $ = (id) => document.getElementById(id);
 
 export function renderHud(state) {
   const obj = objectiveFor(state);
   $('objectiveTitle').textContent = state.phase === 'title' ? 'Midnight Escape — The Locked Observatory' : obj.title;
-  $('objectiveNext').textContent = state.phase === 'title' ? 'Three locks stand between you and the dawn.' : obj.next;
+  $('objectiveNext').textContent = state.phase === 'title' ? 'Three locks, three Star-Notes and eight badges stand between you and the dawn.' : obj.next;
   const solved = [state.booksDone, state.safeOpen, state.doorOpen];
   [1, 2, 3].forEach((n) => {
     const chip = $(`chipLock${n}`);
-    const names = { 1: 'Book Code', 2: 'Potion & Safe', 3: 'Crystal Door' };
+    const names = { 1: 'Book Code', 2: 'Moon & Safe', 3: 'Crystal Door' };
     chip.textContent = solved[n - 1] ? `${n} · ${names[n]} ✓` : `${n} · ${names[n]}`;
     chip.classList.toggle('done', solved[n - 1]);
     chip.classList.toggle('current', !solved[n - 1] && obj.lock === n && state.phase === 'playing');
@@ -25,12 +31,56 @@ export function renderHud(state) {
   const hintBtn = $('hintBtn');
   hintBtn.classList.toggle('stalled', stalled);
   hintBtn.textContent = stalled ? 'Stalled? Hint (−10s)' : 'Hint (−10s)';
+  renderFeatureStrip(state);
+}
+
+// The honest counts strip: locks, journal clues, Star-Notes, badges with
+// earned/unearned icons, and the moon dial's current phase.
+export function renderFeatureStrip(state) {
+  $('featLocks').textContent = `🔒 Locks ${locksSolved(state)}/3`;
+  $('featClues').textContent = `📖 Clues ${cluesFound(state)}`;
+  $('featNotes').textContent = `⭐ Notes ${notesCount(state)}/3`;
+  $('featBadges').textContent = `🏅 Badges ${badgesCount(state)}/8`;
+  const current = moonPhaseAt(state.moonPhase);
+  const target = moonPhaseAt(state.puzzles.moonTarget);
+  $('featMoon').textContent = state.moonSolved
+    ? `☾ Moon ${target.glyph} ${target.name} ✓`
+    : `☾ Moon ${current.glyph} → ${target.glyph} ${target.name}`;
+  $('featMoon').classList.toggle('done', state.moonSolved);
+  const icons = $('badgeIcons');
+  icons.innerHTML = '';
+  for (const badge of BADGES) {
+    const span = document.createElement('span');
+    const earned = state.badges.includes(badge.id);
+    span.className = `badgeIcon${earned ? ' earned' : ''}`;
+    span.textContent = badge.icon;
+    span.title = earned ? `${badge.name} — earned` : `${badge.name} — ${badge.how}`;
+    span.dataset.badge = badge.id;
+    icons.appendChild(span);
+  }
+  $('journalBtn').textContent = state.journalOpen ? '📖 Journal ✕' : '📖 Journal (J)';
+  $('journalBtn').classList.toggle('open', state.journalOpen);
+}
+
+export function renderJournal(state) {
+  const panel = $('journalPanel');
+  panel.hidden = !state.journalOpen;
+  if (!state.journalOpen) return;
+  $('journalCount').textContent = `${cluesFound(state)} clues · ⭐ ${notesCount(state)}/3 notes`;
+  const list = $('journalEntries');
+  if (state.journal.length === 0) {
+    list.innerHTML = '<div class="journalEmpty">No clues yet. Inspect the star chart, the plaque and anything that glints — discoveries are written here automatically.</div>';
+    return;
+  }
+  list.innerHTML = state.journal.map((e) => `
+    <div class="journalEntry"><div class="journalTitle">${e.title}</div><div class="journalText">${e.text}</div></div>`).join('');
+  list.scrollTop = list.scrollHeight; // newest clue in view
 }
 
 export function renderInventory(state, onItem) {
   const wrap = $('inventorySlots');
   wrap.innerHTML = '';
-  const slots = 5;
+  const slots = 6;
   for (let i = 0; i < slots; i++) {
     const id = state.inventory[i];
     if (!id) {
@@ -52,6 +102,8 @@ export function renderInventory(state, onItem) {
   const help = $('inventoryHelp');
   if (state.inventory.includes('flask') && state.inventory.includes('herb') && !state.potionMade) {
     help.textContent = 'Combine: select the Flask, then click the Moon Herb.';
+  } else if (state.inventory.includes('crystal') && state.inventory.includes('lens') && !state.focusedMade) {
+    help.textContent = 'Combine: select the Dawn Crystal, then click the Star Lens.';
   } else if (state.selected) {
     help.textContent = `${ITEMS[state.selected].name} selected — click where to use it, or click another item to combine.`;
   } else {
@@ -87,6 +139,29 @@ function recapHtml(state) {
   return `<b>How the locks fell:</b><br>${state.trail.map((t) => `• ${t}`).join('<br>')}`;
 }
 
+function badgesGridHtml(state) {
+  return BADGES.map((badge) => {
+    const earned = state.badges.includes(badge.id);
+    return `<div class="badgeCard${earned ? ' earned' : ''}" data-badge="${badge.id}">
+      <div class="badgeCardIcon">${badge.icon}</div>
+      <div class="badgeCardName">${badge.name}</div>
+      <div class="badgeCardState">${earned ? 'Earned ✓' : badge.how}</div>
+    </div>`;
+  }).join('');
+}
+
+function journalRecapHtml(state) {
+  if (state.journal.length === 0) return '<div class="journalEmpty">The journal stayed empty this time.</div>';
+  // The victory recap shows the seven clues that mattered most, so the
+  // whole screen fits without clipping; the full journal stays in game.
+  const priority = ['chart', 'moonTarget', 'mirrorCode', 'dialOrder', 'note-telescope', 'note-globe', 'note-portrait'];
+  const picked = priority.map((id) => state.journal.find((e) => e.id === id)).filter(Boolean);
+  const shown = (picked.length >= 4 ? picked : state.journal.slice(0, 7)).slice(0, 7);
+  const more = state.journal.length - shown.length;
+  const html = shown.map((e) => `<div class="journalEntry"><div class="journalTitle">${e.title}</div><div class="journalText">${e.text}</div></div>`).join('');
+  return more > 0 ? `${html}<div class="journalMore">+ ${more} more clues in the full journal (J in game).</div>` : html;
+}
+
 export function showTitle(onStart) {
   const overlay = $('screenOverlay');
   overlay.className = 'show';
@@ -96,18 +171,18 @@ export function showTitle(onStart) {
       <h1>Midnight Escape</h1>
       <div class="subtitle">— The Locked Observatory —</div>
       <p class="story">The alchemist's observatory has sealed itself at midnight, and your lantern
-      holds <b>6:00</b> of light. Three locks bar the door. Everything you need is in this one room —
-      hidden in plain sight.</p>
+      holds <b>6:00</b> of light. Three locks bar the door — and three hidden Star-Notes, eight
+      badges and three dawn endings reward a careful eye. Everything you need is in this one room.</p>
       <div class="howCards">
         <div class="howCard"><div class="howIcon">🔍</div><h2>Investigate</h2>
-          <p>Click the labelled hotspots. Clues sit beside their locks: a star chart, a glowing mirror, a dawn plaque.</p></div>
-        <div class="howCard"><div class="howIcon">⚗</div><h2>Combine &amp; Use</h2>
-          <p>Pick up what you find. Select an item, then click where to use it — or click a second item to combine them.</p></div>
+          <p>Click the 22 labelled hotspots. Clues are written into your journal (J) automatically: book order, moon phase, mirror code, dial order.</p></div>
+        <div class="howCard"><div class="howIcon">⚗</div><h2>Combine &amp; Align</h2>
+          <p>Brew the potion, turn the Moon Dial to tonight's phase, focus the crystal in the Star Lens. Select an item, then click where to use it.</p></div>
         <div class="howCard"><div class="howIcon">⏱</div><h2>Beat the Lantern</h2>
-          <p>Wrong moves cost seconds. Stuck? The hint button names your next step for −10s. Escape before the light dies.</p></div>
+          <p>Wrong moves cost seconds. Stuck? The hint names your next step for −10s. Fast, hint-free, note-complete escapes earn the Gold Dawn.</p></div>
       </div>
       <button class="screenBtn" id="startBtn" type="button">▶ Start Escape</button>
-      <div style="font-size:13px;color:#9aa7c9">Desktop · keyboard &amp; mouse · sound on for clicks and chimes (M to mute)</div>
+      <div style="font-size:13px;color:#9aa7c9">Desktop · keyboard &amp; mouse · J journal · H hint · M mute · sound on for clicks and chimes</div>
     </div>`;
   $('startBtn').addEventListener('click', onStart);
 }
@@ -116,16 +191,31 @@ export function showVictory(state, onAgain) {
   const overlay = $('screenOverlay');
   overlay.className = 'show';
   const used = TIME_TOTAL - state.timeLeft;
+  const tier = endingTierFor(state);
   overlay.innerHTML = `
     <div class="screen win">
       <h1>☀ You Escaped!</h1>
-      <div class="subtitle">Dawn pours through the open door. The observatory sleeps again.</div>
-      <div class="gradeBadge">${gradeFor(state)}</div>
+      <div class="tierRow">
+        <div class="tierBadge" data-tier="${tier.id}">${tier.icon} ${tier.name.toUpperCase()}</div>
+        <div class="gradeBadge small">${gradeFor(state)}</div>
+      </div>
+      <div class="subtitle tierBlurb">${tier.blurb}</div>
       <div class="statCards">
         <div class="statCard"><div class="statLabel">TIME USED</div><div class="statValue">${formatTime(used)}</div></div>
         <div class="statCard"><div class="statLabel">LIGHT LEFT</div><div class="statValue">${formatTime(state.timeLeft)}</div></div>
-        <div class="statCard"><div class="statLabel">HINTS USED</div><div class="statValue">${state.hintsUsed}</div></div>
-        <div class="statCard"><div class="statLabel">LOCKS OPENED</div><div class="statValue">3 / 3</div></div>
+        <div class="statCard"><div class="statLabel">HINTS / MISTAKES</div><div class="statValue">${state.hintsUsed} / ${state.mistakes}</div></div>
+        <div class="statCard"><div class="statLabel">STAR-NOTES</div><div class="statValue">⭐ ${notesCount(state)}/3</div></div>
+        <div class="statCard"><div class="statLabel">BADGES</div><div class="statValue">🏅 ${badgesCount(state)}/8</div></div>
+      </div>
+      <div class="winColumns">
+        <div class="winCol">
+          <div class="winColTitle">🏅 Badges — ${badgesCount(state)} of 8 earned</div>
+          <div class="badgeGrid">${badgesGridHtml(state)}</div>
+        </div>
+        <div class="winCol">
+          <div class="winColTitle">📖 Journal recap — ${cluesFound(state)} clues</div>
+          <div class="journalRecap">${journalRecapHtml(state)}</div>
+        </div>
       </div>
       <p class="recap">${recapHtml(state)}</p>
       <button class="screenBtn" id="againBtn" type="button">↻ Play Again (new codes)</button>
@@ -142,10 +232,12 @@ export function showFailure(state, onRetry) {
       <div class="subtitle" style="color:#e8c9c9">Darkness takes the observatory — but the locks remember nothing. Neither should you.</div>
       <div class="statCards">
         <div class="statCard"><div class="statLabel">LOCKS SOLVED</div><div class="statValue">${locksSolved(state)} / 3</div></div>
-        <div class="statCard"><div class="statLabel">HINTS USED</div><div class="statValue">${state.hintsUsed}</div></div>
-        <div class="statCard"><div class="statLabel">MISTAKES</div><div class="statValue">${state.mistakes}</div></div>
+        <div class="statCard"><div class="statLabel">CLUES FOUND</div><div class="statValue">📖 ${cluesFound(state)}</div></div>
+        <div class="statCard"><div class="statLabel">STAR-NOTES</div><div class="statValue">⭐ ${notesCount(state)}/3</div></div>
+        <div class="statCard"><div class="statLabel">BADGES</div><div class="statValue">🏅 ${badgesCount(state)}/8</div></div>
+        <div class="statCard"><div class="statLabel">HINTS / MISTAKES</div><div class="statValue">${state.hintsUsed} / ${state.mistakes}</div></div>
       </div>
-      <p class="recap">${recapHtml(state)}<br><b>Next try:</b> chart → books → key → cabinet → potion → mirror → safe → crystal → dials → lever. The codes change every run.</p>
+      <p class="recap">${recapHtml(state)}<br><b>Next try:</b> chart → books → key → cabinet → potion → moon dial → mirror → safe → crystal + lens → dials → lever. The codes change every run.</p>
       <button class="screenBtn" id="retryBtn" type="button">↻ Retry Escape</button>
     </div>`;
   $('retryBtn').addEventListener('click', onRetry);

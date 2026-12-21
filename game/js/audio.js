@@ -71,6 +71,8 @@ export function createAudio() {
     dial: () => { tone(300, 0.05, { type: 'square', gain: 0.14 }); noise(0.04, { gain: 0.1, freq: 1600 }); },
     lever: () => { noise(0.2, { gain: 0.2, freq: 600 }); tone(140, 0.3, { type: 'triangle', gain: 0.3, delay: 0.15 }); },
     fail: () => tone(160, 0.3, { type: 'sawtooth', gain: 0.12, slide: -60 }),
+    moon: () => { [392, 494, 587, 784].forEach((f, i) => tone(f, 0.32, { gain: 0.13, delay: i * 0.1 })); },
+    badge: () => { [880, 1175].forEach((f, i) => tone(f, 0.2, { gain: 0.12, delay: i * 0.08 })); },
     victory: () => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.35, { gain: 0.18, delay: i * 0.13 })); },
     lose: () => { [392, 330, 262, 196].forEach((f, i) => tone(f, 0.4, { type: 'triangle', gain: 0.18, delay: i * 0.18 })); },
   };

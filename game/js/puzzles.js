@@ -1,10 +1,12 @@
-// puzzles.js — the three locks' rules: book order, key and cabinet, the
-// potion combine, the mirror reveal, the safe keypad, and the crystal door.
-// Each action returns { ok, message, sound } and mutates the state.
+// puzzles.js — the three locks' rules plus the room's supporting systems:
+// the moon-phase dial, the clue journal, three hidden Star-Notes, eight
+// badges, two item combinations and the examinable lore hotspots. Each
+// action returns { ok, message, sound } and mutates the state.
 
-import { nextSymbol, symbolById } from './rng.js';
+import { moonPhaseAt, nextMoonPhase, nextSymbol, symbolById } from './rng.js';
 import {
-  HINT_COST, MISTAKE_COST, addItem, hasItem, noteProgress, removeItem,
+  HINT_COST, MISTAKE_COST, addItem, addJournal, awardBadge, hasItem,
+  hasJournal, noteProgress, notesCount, removeItem,
 } from './state.js';
 
 function result(ok, message, sound) {
@@ -16,8 +18,33 @@ function applyPenalty(state, seconds) {
   state.timeLeft = Math.max(1, state.timeLeft - seconds);
 }
 
+function bookOrderText(state) {
+  return state.puzzles.bookOrder.map((id, i) => {
+    const s = symbolById(id);
+    return `${i + 1} ${s.glyph} ${s.name}`;
+  }).join(' · ');
+}
+
+function dialOrderText(state) {
+  return state.puzzles.dialTarget.map((id) => {
+    const s = symbolById(id);
+    return `${s.glyph} ${s.name}`;
+  }).join(' · ');
+}
+
+// Reading the chart records both the book order and tonight's moon phase.
+function recordChartClues(state) {
+  addJournal(state, 'chart', '★ Star Chart — book order', `Press the books in this order: ${bookOrderText(state)}.`);
+  const target = moonPhaseAt(state.puzzles.moonTarget);
+  addJournal(state, 'moonTarget', '☾ Tonight’s moon', `The chart marks tonight as ${target.glyph} ${target.name}. Set the window Moon Dial to match, or the mirror stays dark.`);
+  awardBadge(state, 'starReader');
+}
+
+// ---- Lock 1: the star-chart books ----
+
 export function pressBook(state, symbolId) {
   if (state.booksDone) return result(true, 'The four books rest tilted. The drawer is already open.', 'click');
+  if (!hasJournal(state, 'chart')) recordChartClues(state);
   const expected = state.puzzles.bookOrder[state.bookProgress];
   if (symbolId === expected) {
     state.bookProgress += 1;
@@ -25,6 +52,7 @@ export function pressBook(state, symbolId) {
     if (state.bookProgress >= 4) {
       state.booksDone = true;
       state.drawerOpen = true;
+      awardBadge(state, 'firstLock');
       state.trail.push('Lock 1: pressed the star-chart books in order — hidden drawer opened.');
       return result(true, 'Click… click… thunk! A hidden drawer slides open under the shelf. A Brass Key glints inside.', 'drawer');
     }
@@ -46,11 +74,14 @@ export function takeKey(state) {
   return result(true, 'You take the Brass Key. It is already selected — now find what it opens.', 'pickup');
 }
 
+// ---- Lock 2: cabinet, potion, moon dial, mirror, safe ----
+
 export function clickCabinet(state) {
   if (state.cabinetUnlocked) return result(true, 'The cabinet stands open: an Empty Flask and a sprig of Moon Herb.', 'click');
   if (state.selected === 'brassKey') {
     state.cabinetUnlocked = true;
     noteProgress(state);
+    addJournal(state, 'cabinet', '⚗ Alchemy cabinet', 'Flask + Moon Herb brews a Glowing Potion. The Star Lens waits on the alchemy table.');
     state.trail.push('Unlocked the alchemy cabinet with the Brass Key.');
     return result(true, 'The Brass Key turns smoothly. Inside: an Empty Flask and a glowing sprig of Moon Herb.', 'unlock');
   }
@@ -76,6 +107,22 @@ export function pickupHerb(state) {
   return result(true, 'You take the Moon Herb. Its leaves shimmer faintly blue.', 'pickup');
 }
 
+export function pickupLens(state) {
+  if (state.lensTaken) return result(true, 'The Star Lens is already in your hands.', 'click');
+  state.lensTaken = true;
+  addItem(state, 'lens');
+  noteProgress(state);
+  addJournal(state, 'lens', '🔍 Star Lens', 'Ground to focus dawn light. Seat the Dawn Crystal in it (combine) before the door slot will accept it.');
+  return result(true, 'You take the Star Lens from the alchemy table. Dawn light bends through it in a bright thread.', 'pickup');
+}
+
+// Two recipes: flask + herb brews the potion; crystal + lens focuses the
+// crystal for the door slot.
+export function isRecipe(a, b) {
+  const pair = [a, b].sort().join('+');
+  return pair === 'flask+herb' || pair === 'crystal+lens';
+}
+
 export function combineItems(state, a, b) {
   const pair = [a, b].sort().join('+');
   if (pair === 'flask+herb') {
@@ -84,25 +131,64 @@ export function combineItems(state, a, b) {
     addItem(state, 'potion');
     state.potionMade = true;
     state.selected = 'potion';
+    awardBadge(state, 'alchemist');
+    addJournal(state, 'potion', '✨ Glowing Potion', 'Bottled moonlight. It wakes dark glass — but only under tonight’s true moon phase.');
     noteProgress(state);
     state.trail.push('Brewed the Glowing Potion from flask and Moon Herb.');
     return result(true, 'The herb dissolves in a swirl of blue sparks — a Glowing Potion! It is selected and ready.', 'combine');
   }
+  if (pair === 'crystal+lens') {
+    removeItem(state, 'crystal');
+    removeItem(state, 'lens');
+    addItem(state, 'focusedCrystal');
+    state.focusedMade = true;
+    state.selected = 'focusedCrystal';
+    addJournal(state, 'focused', '🔆 Focused Crystal', 'The crystal seated in the Star Lens hums with gathered dawn. The door slot will take it now.');
+    noteProgress(state);
+    state.trail.push('Focused the Dawn Crystal in the Star Lens.');
+    return result(true, 'The Dawn Crystal seats into the Star Lens with a chime — a Focused Crystal, bright as sunrise. It is selected.', 'combine');
+  }
   return result(false, 'Those two do not combine. Think about what the room is asking for.', 'fail');
+}
+
+// The moon-phase mini-puzzle: each click turns the window dial one phase
+// forward. Matching the chart's phase lets the mirror hold potion light.
+export function rotateMoon(state) {
+  if (!hasJournal(state, 'moonTarget')) recordChartClues(state);
+  if (state.moonSolved) {
+    const target = moonPhaseAt(state.puzzles.moonTarget);
+    return result(true, `The Moon Dial rests at ${target.glyph} ${target.name} — true moonlight floods the room.`, 'moon');
+  }
+  state.moonPhase = nextMoonPhase(state.moonPhase);
+  const current = moonPhaseAt(state.moonPhase);
+  const target = moonPhaseAt(state.puzzles.moonTarget);
+  if (state.moonPhase === state.puzzles.moonTarget) {
+    state.moonSolved = true;
+    noteProgress(state);
+    addJournal(state, 'moonAligned', '☾ Moon aligned', `Dial set to ${target.glyph} ${target.name}. True moonlight now reaches the dark mirror.`);
+    state.trail.push(`Aligned the Moon Dial to ${target.name} — true moonlight reached the mirror.`);
+    return result(true, `The dial clicks home: ${target.glyph} ${target.name}. Moonlight pours through the window and the mirror seems to breathe.`, 'moon');
+  }
+  return result(true, `The Moon Dial turns to ${current.glyph} ${current.name}. Tonight's chart phase is ${target.glyph} ${target.name} — keep turning.`, 'dial');
 }
 
 export function clickMirror(state) {
   if (state.mirrorLit) {
-    return result(true, `The mirror still glows with the safe code: ${state.puzzles.code}.`, 'reveal');
+    return result(true, `The mirror still glows with the safe code: ${state.puzzles.code}. (Saved in your journal — press J.)`, 'reveal');
   }
   if (state.selected === 'potion') {
+    if (!state.moonSolved) {
+      const target = moonPhaseAt(state.puzzles.moonTarget);
+      return result(false, `The potion light slides off the dark glass. The mirror needs true moonlight — turn the window Moon Dial to ${target.glyph} ${target.name} first.`, 'fail');
+    }
     state.mirrorLit = true;
     noteProgress(state);
-    state.trail.push(`Poured potion light over the mirror — code ${state.puzzles.code} revealed.`);
+    addJournal(state, 'mirrorCode', '🪞 Mirror code', `The mirror burned four digits through the gloom: ${state.puzzles.code}. That is the safe code.`);
+    state.trail.push(`Poured potion light over the mirror under the true moon — code ${state.puzzles.code} revealed.`);
     return result(true, `You anoint the dark mirror with potion light. Four digits burn through the gloom: ${state.puzzles.code}. That must be the safe code!`, 'reveal');
   }
   if (hasItem(state, 'potion')) return result(false, 'The mirror is pitch dark. Select the Glowing Potion, then use it on the mirror.', 'fail');
-  return result(false, 'A tall mirror, black as deep water. Something bright might wake it.', 'click');
+  return result(false, 'A tall mirror, black as deep water. Something bright might wake it — under the right moon.', 'click');
 }
 
 export function openKeypad(state) {
@@ -129,6 +215,7 @@ export function submitCode(state) {
     state.safeOpen = true;
     state.keypadOpen = false;
     state.keypadEntry = '';
+    awardBadge(state, 'codebreaker');
     noteProgress(state);
     state.trail.push('Lock 2: entered the mirror code — the safe opened.');
     return result(true, 'CLUNK. The safe door swings wide — inside rests the Dawn Crystal!', 'safe');
@@ -145,23 +232,31 @@ export function takeCrystal(state) {
   addItem(state, 'crystal');
   state.selected = 'crystal';
   noteProgress(state);
-  return result(true, 'You lift the Dawn Crystal. It hums against your palm — the door must want this.', 'pickup');
+  return result(true, 'You lift the Dawn Crystal. It hums against your palm — it will need the Star Lens to focus it.', 'pickup');
 }
 
+// ---- Lock 3: the crystal door ----
+
 export function insertCrystal(state) {
-  if (state.crystalInserted) return result(true, 'The crystal already glows in its slot.', 'click');
-  if (state.selected === 'crystal') {
+  if (state.crystalInserted) return result(true, 'The Focused Crystal already glows in its slot.', 'click');
+  if (state.selected === 'focusedCrystal') {
     state.crystalInserted = true;
-    removeItem(state, 'crystal');
+    removeItem(state, 'focusedCrystal');
     noteProgress(state);
-    state.trail.push('Set the Dawn Crystal into the door slot.');
-    return result(true, 'The Dawn Crystal seats with a chime and lights the dials. Now match the plaque order.', 'reveal');
+    state.trail.push('Set the Focused Crystal into the door slot.');
+    return result(true, 'The Focused Crystal seats with a chime and lights the dials. Now match the plaque order.', 'reveal');
   }
-  if (hasItem(state, 'crystal')) return result(false, 'Select the Dawn Crystal, then click the slot.', 'fail');
+  if (state.selected === 'crystal' || hasItem(state, 'crystal')) {
+    return result(false, 'The bare crystal rattles in the slot — too dim alone. Focus it with the Star Lens first (select the Crystal, click the Lens).', 'fail');
+  }
+  if (hasItem(state, 'focusedCrystal')) return result(false, 'Select the Focused Crystal, then click the slot.', 'fail');
   return result(false, 'An empty crystal-shaped slot. The safe probably held what fits here.', 'fail');
 }
 
 export function cycleDial(state, index) {
+  if (!hasJournal(state, 'dialOrder')) {
+    addJournal(state, 'dialOrder', '☀ Dawn plaque — dial order', `Set the three door dials to: ${dialOrderText(state)}, then pull the lever.`);
+  }
   state.dials[index] = nextSymbol(state.dials[index]);
   noteProgress(state);
   const sym = symbolById(state.dials[index]);
@@ -175,7 +270,7 @@ export function dialsMatch(state) {
 export function pullLever(state) {
   if (!state.crystalInserted) {
     applyPenalty(state, MISTAKE_COST);
-    return result(false, `The lever grinds and refuses (−${MISTAKE_COST}s). The door needs the Dawn Crystal in its slot first.`, 'fail');
+    return result(false, `The lever grinds and refuses (−${MISTAKE_COST}s). The door needs the Focused Crystal in its slot first.`, 'fail');
   }
   if (!dialsMatch(state)) {
     const right = state.dials.filter((d, i) => d === state.puzzles.dialTarget[i]).length;
@@ -184,7 +279,10 @@ export function pullLever(state) {
   }
   state.doorOpen = true;
   state.phase = 'won';
-  state.trail.push('Lock 3: crystal set, dials matched, lever pulled — the door opened.');
+  if (state.hintsUsed === 0) awardBadge(state, 'noHints');
+  if (state.mistakes === 0) awardBadge(state, 'perfectHands');
+  if (state.timeLeft >= 150) awardBadge(state, 'speedRunner');
+  state.trail.push('Lock 3: focused crystal set, dials matched, lever pulled — the door opened.');
   return result(true, 'The crystal flares, gears sing, and the great door swings open onto the dawn!', 'victory');
 }
 
@@ -202,19 +300,98 @@ export function tickTimer(state, dtSeconds) {
     state.timeLeft = 0;
     state.phase = 'lost';
     state.keypadOpen = false;
+    state.journalOpen = false;
     return true;
   }
   return false;
 }
 
+// ---- examinable hotspots: lore, journal entries and Star-Notes ----
+
+const STAR_NOTES = {
+  telescope: {
+    title: '⭐ Star-Note I — the telescope log',
+    text: '“Day 41: the door listens for dawn, not force. Focus the light, then let the dials speak.” — found at the telescope.',
+    message: 'Tucked in the telescope log: a Star-Note! “The door listens for dawn, not force. Focus the light, then let the dials speak.” (Note 1 of 3)',
+  },
+  globe: {
+    title: '⭐ Star-Note II — inside the star globe',
+    text: '“The mirror is a liar in false moonlight. True phase, true digits.” — found in the star globe.',
+    message: 'The star globe clicks open: a Star-Note! “The mirror is a liar in false moonlight. True phase, true digits.” (Note 2 of 3)',
+  },
+  portrait: {
+    title: '⭐ Star-Note III — behind the portrait',
+    text: '“I hid my notes where eyes linger: the glass, the globe, my own face. Keeper of dawn, keep them.” — behind the portrait.',
+    message: 'Behind the alchemist’s portrait: a Star-Note! “I hid my notes where eyes linger: the glass, the globe, my own face.” (Note 3 of 3)',
+  },
+};
+
+function collectNote(state, spot) {
+  if (state.notes[spot]) return null;
+  state.notes[spot] = true;
+  const note = STAR_NOTES[spot];
+  addJournal(state, `note-${spot}`, note.title, note.text);
+  noteProgress(state);
+  if (notesCount(state) === 3) awardBadge(state, 'dawnKeeper');
+  return note.message;
+}
+
 export function inspect(state, what) {
-  const lines = {
-    chart: 'The star chart: four symbols with numbers — the order the books must be pressed.',
-    telescope: 'A brass telescope aimed at a slit in the dome. The night sky is beautiful and useless.',
-    stardial: 'An orrery of tiny planets, ticking softly. Decoration, probably.',
-    window: 'The arched window: moon, stars, and a long drop. No escape that way.',
-    plaque: 'The plaque reads: “Set the dials as dawn arrives.” The order is carved beneath.',
-    table: 'The alchemy table: mortar, scales, and the smell of crushed leaves.',
-  };
-  return result(true, lines[what] ?? 'Nothing special.', 'click');
+  switch (what) {
+    case 'chart': {
+      recordChartClues(state);
+      const target = moonPhaseAt(state.puzzles.moonTarget);
+      return result(true, `The star chart: press ${bookOrderText(state)}. Tonight's moon: ${target.glyph} ${target.name}. Both are saved in your journal (J).`, 'click');
+    }
+    case 'plaque': {
+      addJournal(state, 'dialOrder', '☀ Dawn plaque — dial order', `Set the three door dials to: ${dialOrderText(state)}, then pull the lever.`);
+      return result(true, `The plaque reads: “Set the dials as dawn arrives” — ${dialOrderText(state)}. Saved to your journal.`, 'click');
+    }
+    case 'telescope': {
+      const found = collectNote(state, 'telescope');
+      if (found) return result(true, found, 'reveal');
+      return result(true, 'A brass telescope aimed at a slit in the dome. The night sky is beautiful and useless — the log beneath it was the treasure.', 'click');
+    }
+    case 'globe': {
+      const found = collectNote(state, 'globe');
+      if (found) return result(true, found, 'reveal');
+      return result(true, 'A star globe of tiny brass planets, ticking softly. Its hidden drawer hangs open and empty now.', 'click');
+    }
+    case 'portrait': {
+      const found = collectNote(state, 'portrait');
+      if (found) return result(true, found, 'reveal');
+      return result(true, 'The alchemist glares down from her portrait, one eyebrow raised — as if she knows you found her hiding place.', 'click');
+    }
+    case 'clock': {
+      addJournal(state, 'clock', '🕰 The stopped clock', 'The wall clock stopped at midnight, hands frozen at twelve. “Time here is lantern-light, not clock-light.”');
+      return result(true, 'The wall clock stopped at midnight. Its pendulum is still — your lantern is the only clock that matters now.', 'click');
+    }
+    case 'rug': {
+      addJournal(state, 'rug', '✦ The star rug', 'Constellations are woven into the rug: moon, star, sun, spark. Pretty — but the plaque above the door holds the true dial order.');
+      return result(true, 'A deep rug woven with constellations. Moon, star, sun, spark — decoration, or a decoy for the dials?', 'click');
+    }
+    case 'candles': {
+      addJournal(state, 'candles', '🕯 Candle stand', 'Cold candles, long unlit. The alchemist trusted lanterns and moonlight, never open flame near her herbs.');
+      return result(true, 'A stand of cold, unlit candles. No matches anywhere — the lantern will have to do.', 'click');
+    }
+    case 'plant': {
+      addJournal(state, 'plant', '🪴 The moon plant', 'A potted moon plant, kin to the cabinet herb. Its leaves lean toward the window, drinking the moonlight.');
+      return result(true, 'A potted moon plant leaning toward the window. Its leaves glow the same faint blue as the Moon Herb.', 'click');
+    }
+    case 'table': {
+      addJournal(state, 'table', '⚗ Alchemy table', 'Mortar, scales, and the smell of crushed leaves. The Star Lens rests here, ground to focus dawn light.');
+      return result(true, state.lensTaken
+        ? 'The alchemy table: mortar, scales, and the smell of crushed leaves.'
+        : 'The alchemy table: mortar, scales… and a Star Lens resting beside them. Take it — dawn light needs focusing.', 'click');
+    }
+    case 'window': {
+      const target = moonPhaseAt(state.puzzles.moonTarget);
+      const current = moonPhaseAt(state.moonPhase);
+      return result(true, state.moonSolved
+        ? `Through the arched window: ${target.glyph} ${target.name}, exactly as the chart promised.`
+        : `Through the arched window the dial shows ${current.glyph} ${current.name}. The chart wants ${target.glyph} ${target.name} — click the Moon Dial to turn it.`, 'click');
+    }
+    default:
+      return result(true, 'Nothing special.', 'click');
+  }
 }

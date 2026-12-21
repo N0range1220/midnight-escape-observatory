@@ -1,16 +1,18 @@
-// game.js — wiring and flow: input, the lantern timer, screen changes,
-// staged screenshot scenes (?shot=cover|title|keypad|victory|fail) and the
-// small test hook the automated playthrough uses.
+// game.js — wiring and flow: input, the lantern timer, badge toasts,
+// journal toggling, screen changes, staged screenshot scenes
+// (?shot=cover|keypad|moon|victory|title|fail) and the small test hook
+// the automated playthrough uses.
 
 import { createAudio } from './audio.js';
 import {
   applyHint, clickCabinet, clickMirror, combineItems, cycleDial, inspect,
-  insertCrystal, keypadClear, keypadDigit, openKeypad, pickupFlask,
-  pickupHerb, pressBook, pullLever, submitCode, takeCrystal, takeKey, tickTimer,
+  insertCrystal, isRecipe, keypadClear, keypadDigit, openKeypad,
+  pickupFlask, pickupHerb, pickupLens, pressBook, pullLever, rotateMoon,
+  submitCode, takeCrystal, takeKey, tickTimer,
 } from './puzzles.js';
 import { buildBooks, renderScene } from './scene.js';
-import { ITEMS, createState, hintFor } from './state.js';
-import { buildKeypad, hideScreen, renderHud, renderInventory, renderKeypad, showFailure, showTitle, showVictory } from './ui.js';
+import { ITEMS, badgeById, createState, hintFor } from './state.js';
+import { buildKeypad, hideScreen, renderHud, renderInventory, renderJournal, renderKeypad, showFailure, showTitle, showVictory } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(window.location.search);
@@ -31,12 +33,20 @@ function renderAll() {
   renderHud(state);
   renderInventory(state, onInventoryItem);
   renderKeypad(state);
+  renderJournal(state);
 }
 
 function act(result) {
   if (!result) return;
   if (result.sound) audio.play(result.sound);
-  setMessage(result.message);
+  let message = result.message;
+  if (state.pendingBadges.length > 0) {
+    const names = state.pendingBadges.map((id) => `${badgeById(id).icon} ${badgeById(id).name}`).join(', ');
+    state.pendingBadges = [];
+    audio.play('badge');
+    message = message ? `${message} 🏅 Badge earned: ${names}!` : `🏅 Badge earned: ${names}!`;
+  }
+  setMessage(message);
   renderAll();
   if (state.phase === 'won') {
     audio.play('lever');
@@ -59,21 +69,20 @@ function onInventoryItem(id) {
     renderAll();
     return;
   }
-  if (state.selected) {
-    const pair = [state.selected, id].sort().join('+');
-    if (pair === 'flask+herb') {
-      act(combineItems(state, state.selected, id));
-      return;
-    }
-    state.selected = id;
-    audio.play('click');
-    setMessage(`${ITEMS[id].name} selected — ${ITEMS[id].blurb} Now click where to use it.`);
-    renderAll();
+  if (state.selected && isRecipe(state.selected, id)) {
+    act(combineItems(state, state.selected, id));
     return;
   }
   state.selected = id;
   audio.play('click');
   setMessage(`${ITEMS[id].name} selected — ${ITEMS[id].blurb} Now click where to use it.`);
+  renderAll();
+}
+
+function toggleJournal() {
+  if (state.phase !== 'playing') return;
+  state.journalOpen = !state.journalOpen;
+  audio.play('click');
   renderAll();
 }
 
@@ -85,6 +94,8 @@ function onAction(action, el) {
     case 'cabinet': act(clickCabinet(state)); break;
     case 'flask': act(pickupFlask(state)); break;
     case 'herb': act(pickupHerb(state)); break;
+    case 'lens': act(pickupLens(state)); break;
+    case 'moon': act(rotateMoon(state)); break;
     case 'mirror': act(clickMirror(state)); break;
     case 'safe':
       if (state.safeOpen) act(takeCrystal(state));
@@ -101,9 +112,17 @@ function onAction(action, el) {
       setMessage('You step back from the safe. The mirror still remembers the code.');
       renderAll();
       break;
+    case 'journal-toggle': toggleJournal(); break;
     case 'inspect-chart': act(inspect(state, 'chart')); break;
     case 'inspect-table': act(inspect(state, 'table')); break;
     case 'inspect-telescope': act(inspect(state, 'telescope')); break;
+    case 'inspect-globe': act(inspect(state, 'globe')); break;
+    case 'inspect-portrait': act(inspect(state, 'portrait')); break;
+    case 'inspect-clock': act(inspect(state, 'clock')); break;
+    case 'inspect-rug': act(inspect(state, 'rug')); break;
+    case 'inspect-candles': act(inspect(state, 'candles')); break;
+    case 'inspect-plant': act(inspect(state, 'plant')); break;
+    case 'inspect-window': act(inspect(state, 'window')); break;
     case 'inspect-plaque': act(inspect(state, 'plaque')); break;
     default: break;
   }
@@ -135,7 +154,7 @@ function startGame() {
   hideScreen();
   audio.unlock();
   audio.play('unlock');
-  setMessage('The door slams and locks. Your lantern holds 6:00 — start with the star chart on the left.');
+  setMessage('The door slams and locks. Your lantern holds 6:00 — start with the star chart on the left. Press J for your journal.');
   renderAll();
 }
 
@@ -148,22 +167,38 @@ function restart() {
 }
 
 // ---- staged screenshot scenes (real renders of this same game code) ----
-function solveThroughMirror() {
+function solveBooksAndCabinet() {
+  inspect(state, 'chart');
   for (const id of state.puzzles.bookOrder) pressBook(state, id);
   takeKey(state);
   clickCabinet(state);
   pickupFlask(state);
   pickupHerb(state);
+  pickupLens(state);
   combineItems(state, 'flask', 'herb');
+}
+
+function alignMoon() {
+  let guard = 0;
+  while (!state.moonSolved && guard++ < 8) rotateMoon(state);
+}
+
+function solveThroughMirror() {
+  solveBooksAndCabinet();
+  inspect(state, 'telescope');
+  inspect(state, 'globe');
+  alignMoon();
   clickMirror(state);
 }
 
 function solveAll() {
   solveThroughMirror();
+  inspect(state, 'portrait');
   openKeypad(state);
   for (const d of state.puzzles.code) keypadDigit(state, d);
   submitCode(state);
   takeCrystal(state);
+  combineItems(state, 'crystal', 'lens');
   insertCrystal(state);
   state.puzzles.dialTarget.forEach((target, i) => {
     while (state.dials[i] !== target) cycleDial(state, i);
@@ -185,22 +220,44 @@ function stageShot(name) {
     state.timeLeft = 252; // 4:12 of lantern left
     state.lastProgressElapsed = 108;
     state.selected = 'potion';
-    setMessage(`The mirror burns with the safe code: ${state.puzzles.code}. Click the safe and enter it.`);
+    state.journalOpen = true;
+    state.pendingBadges = [];
+    setMessage(`The mirror burns with the safe code: ${state.puzzles.code}. Two Star-Notes found — click the safe and enter the code.`);
     if (name === 'keypad') {
       openKeypad(state);
       keypadDigit(state, state.puzzles.code[0]);
       keypadDigit(state, state.puzzles.code[1]);
-      setMessage(`Entering the mirror's code ${state.puzzles.code} on the safe keypad…`);
+      setMessage(`Entering the mirror's code ${state.puzzles.code} on the safe keypad — the journal keeps it safe.`);
     }
+  } else if (name === 'moon') {
+    solveBooksAndCabinet();
+    inspect(state, 'telescope');
+    // Leave the dial one click from tonight's phase, mid-alignment.
+    let guard = 0;
+    while (state.moonPhase !== (state.puzzles.moonTarget + 7) % 8 && guard++ < 8) rotateMoon(state);
+    state.timeLeft = 288; // 4:48 left
+    state.lastProgressElapsed = 72;
+    state.selected = 'potion';
+    state.journalOpen = true;
+    state.pendingBadges = [];
+    setMessage('The potion light slides off the dark mirror — turn the Moon Dial to tonight’s phase first.');
   } else if (name === 'victory') {
     solveAll();
-    state.timeLeft = 192; // escaped in 2:48
-    state.hintsUsed = 1;
+    state.timeLeft = 192; // escaped in 2:48 with 3:12 to spare
+    state.hintsUsed = 0;
+    state.mistakes = 0;
+    // Re-award the clean-run badges the staged stats imply.
+    for (const id of ['noHints', 'perfectHands', 'speedRunner']) {
+      if (!state.badges.includes(id)) state.badges.push(id);
+    }
+    state.pendingBadges = [];
     setMessage('The great door swings open onto the dawn!');
     showVictory(state, restart);
   } else if (name === 'fail') {
+    inspect(state, 'chart');
     for (const id of state.puzzles.bookOrder) pressBook(state, id);
     takeKey(state);
+    state.pendingBadges = [];
     state.timeLeft = 0;
     state.phase = 'lost';
     setMessage('The lantern gutters and dies…');
@@ -216,6 +273,8 @@ document.querySelectorAll('[data-action]').forEach((el) => {
 buildKeypad(onKeypadKey);
 buildBooks(state, onBook);
 $('hintBtn').addEventListener('click', useHint);
+$('journalBtn').addEventListener('click', toggleJournal);
+$('journalClose').addEventListener('click', toggleJournal);
 $('soundBtn').addEventListener('click', () => {
   const muted = audio.toggleMute();
   $('soundBtn').textContent = muted ? '🔇 Muted' : '🔊 Sound';
@@ -240,7 +299,9 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (e.key === 'h' || e.key === 'H') useHint();
+  else if (e.key === 'j' || e.key === 'J') toggleJournal();
   else if (e.key === 'm' || e.key === 'M') $('soundBtn').click();
+  else if (e.key === 'Escape' && state.journalOpen) toggleJournal();
 });
 
 // Lantern timer (frozen in staged screenshot scenes so frames are stable).

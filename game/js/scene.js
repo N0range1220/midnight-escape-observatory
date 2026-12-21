@@ -1,7 +1,8 @@
 // scene.js — the room's rendering: the star chart, books, drawer, cabinet,
-// mirror, safe and crystal door, with solved traces left visible in place.
+// moon dial, star-notes, mirror, safe and crystal door, with solved
+// traces left visible in place.
 
-import { symbolById } from './rng.js';
+import { moonPhaseAt, symbolById } from './rng.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -28,6 +29,8 @@ function renderChart(state) {
     return `<span><span class="step">${i + 1}</span> ${s.glyph} ${s.name}</span>`;
   });
   $('chartOrder').innerHTML = cells.join('');
+  const target = moonPhaseAt(state.puzzles.moonTarget);
+  $('chartMoon').innerHTML = `☾ Tonight: ${target.glyph} ${target.name} — set the Moon Dial`;
   const names = state.puzzles.dialTarget.map((id) => symbolById(id).name).join(' · ');
   const glyphs = state.puzzles.dialTarget.map((id) => symbolById(id).glyph).join(' ');
   $('plaqueOrder').innerHTML = `${glyphs}<br><small style="font-size:13px;letter-spacing:0">${names}</small>`;
@@ -48,6 +51,8 @@ function renderLeft(state) {
   drawer.classList.toggle('open', state.drawerOpen);
   drawer.classList.toggle('keyTaken', state.keyTaken);
   $('drawerChip').textContent = state.keyTaken ? 'Drawer — empty' : state.drawerOpen ? 'Drawer — take the key!' : 'Hidden Drawer';
+  $('portraitBtn').classList.toggle('noteFound', state.notes.portrait);
+  $('portraitChip').textContent = state.notes.portrait ? 'Portrait ⭐' : 'Portrait';
 }
 
 function renderMiddle(state) {
@@ -57,6 +62,19 @@ function renderMiddle(state) {
   $('keyhole').textContent = state.cabinetUnlocked ? '🔓' : '🔒';
   $('flaskBtn').classList.toggle('taken', state.flaskTaken);
   $('herbBtn').classList.toggle('taken', state.herbTaken);
+  $('lensBtn').classList.toggle('taken', state.lensTaken);
+  // Moon dial: current phase glyph, target caption, glow when aligned.
+  const current = moonPhaseAt(state.moonPhase);
+  const target = moonPhaseAt(state.puzzles.moonTarget);
+  $('moonGlyph').textContent = current.glyph;
+  $('moonCaption').textContent = state.moonSolved ? `${target.name} ✓` : `→ ${target.glyph} ${target.name}`;
+  $('moonDialBtn').classList.toggle('aligned', state.moonSolved);
+  $('moonDialBtn').setAttribute('aria-label', `Moon Dial: now ${current.name}. Click to turn toward ${target.name}.`);
+  $('windowGlow').classList.toggle('aligned', state.moonSolved);
+  $('telescopeBtn').classList.toggle('noteFound', state.notes.telescope);
+  $('telescopeChip').textContent = state.notes.telescope ? 'Telescope ⭐' : 'Telescope';
+  $('globeBtn').classList.toggle('noteFound', state.notes.globe);
+  $('globeChip').textContent = state.notes.globe ? 'Star Globe ⭐' : 'Star Globe';
 }
 
 function renderRight(state) {
@@ -77,7 +95,7 @@ function renderRight(state) {
     btn.classList.toggle('match', state.crystalInserted && state.dials[i] === state.puzzles.dialTarget[i]);
   });
   $('slotBtn').classList.toggle('filled', state.crystalInserted);
-  $('slotDiamond').textContent = state.crystalInserted ? '◆' : '◇';
+  $('slotDiamond').textContent = state.crystalInserted ? '🔆' : '◇';
   $('slotChip').textContent = state.crystalInserted ? 'Crystal Slot — glowing' : 'Crystal Slot';
   $('door').classList.toggle('open', state.doorOpen);
 }
