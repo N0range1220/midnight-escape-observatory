@@ -384,3 +384,186 @@ button { font-family: inherit; }
 .screen.fail .recap { color: #e8c9c9; }
 .recap b { color: inherit; }
 .moonArt { font-size: 60px; }
+
+/* ---------- v3: layered scene, constellation, 12 badges ---------- */
+#featureStrip { gap: 8px; }
+.feat { font-size: 13px; padding: 3px 9px; }
+#badgeIcons { gap: 4px; }
+.badgeIcon { width: 23px; height: 23px; font-size: 13px; }
+
+/* framed star map hotspot on the middle wall */
+#constellationBtn { left: 10px; top: 8px; width: 134px; z-index: 3; }
+#constellationArt {
+  position: relative; display: block; width: 122px; height: 66px; border-radius: 8px;
+  background: radial-gradient(circle at 70% 25%, #27407e, #0a1230 72%);
+  border: 4px solid #6b4a26; box-shadow: inset 0 0 0 2px #c98a2d, 0 4px 10px rgba(0,0,0,0.6);
+}
+#constellationArt .cStar { position: absolute; color: #ffe9b0; font-size: 16px; transform: translate(-50%,-50%); text-shadow: 0 0 7px #ffca7a; }
+#constellationBtn.solved #constellationArt { border-color: #c98a2d; box-shadow: inset 0 0 0 2px #ffca7a, 0 0 18px rgba(255,202,122,0.75); }
+#constellationBtn.solved .chip { border-color: #7fd08a; background: rgba(14,36,19,0.92); }
+
+/* parchment chart, banded book spines, plank drawer */
+.panelBtn { background: linear-gradient(#4a3a20, #322612); box-shadow: inset 0 0 24px rgba(255,202,122,0.16), 0 5px 12px rgba(0,0,0,0.55); }
+.bookBtn { background-image: linear-gradient(rgba(255,202,122,0.5), rgba(255,202,122,0.5)), linear-gradient(rgba(255,202,122,0.5), rgba(255,202,122,0.5)); background-size: 100% 4px, 100% 4px; background-position: 0 12px, 0 calc(100% - 14px); background-repeat: no-repeat; }
+#drawerFace { background: repeating-linear-gradient(0deg, #5d4122 0 17px, #4a3319 17px 19px); box-shadow: inset 0 0 0 3px rgba(255,202,122,0.25); }
+.miniArt { background: linear-gradient(#3a2c18, #241a0e); border: 3px solid #8a6a35; box-shadow: inset 0 0 0 2px rgba(255,202,122,0.35), 0 4px 9px rgba(0,0,0,0.55); }
+
+/* alchemy cabinet: stocked shelves behind the door */
+#cabinetGlass { padding: 32px 10px 8px; background: linear-gradient(rgba(52,36,20,0.96), rgba(34,23,12,0.97)); border: 4px solid #6b4a26; box-shadow: inset 0 0 30px rgba(0,0,0,0.65); }
+#cabinetTitle { position: absolute; top: 6px; left: 0; right: 0; text-align: center; font-size: 13px; font-weight: bold; letter-spacing: 2px; color: #ffca7a; opacity: 0; }
+#cabinet.open #cabinetTitle { opacity: 1; }
+#cabinetDecor { left: 8px; right: 8px; bottom: 6px; border-bottom: none; opacity: 0; }
+#cabinet.open #cabinetDecor { opacity: 1; }
+.cabShelf { display: flex; justify-content: space-around; font-size: 23px; line-height: 1.25; border-bottom: 6px solid #6b4a26; padding: 1px 2px 3px; margin-top: 3px; filter: drop-shadow(0 3px 3px rgba(0,0,0,0.6)); }
+#cabinetDoor {
+  height: 150px;
+  background:
+    linear-gradient(rgba(20,20,26,0.85), rgba(20,20,26,0.85)) 0 26px / 100% 12px no-repeat,
+    linear-gradient(rgba(20,20,26,0.85), rgba(20,20,26,0.85)) 0 112px / 100% 12px no-repeat,
+    repeating-linear-gradient(90deg, #5d4122 0 44px, #4a3319 44px 47px);
+  box-shadow: inset 0 0 0 3px rgba(255,202,122,0.22);
+}
+#keyhole { background: radial-gradient(circle at 38% 32%, #ffe9b0, #b8862d); border: 3px solid #6b4d12; border-radius: 50%; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; font-size: 30px; }
+.itemBtn { z-index: 2; }
+.itemBtn .chip { font-size: 12px; padding: 2px 7px; }
+
+/* table, telescope, lens sit on the floor layer */
+#tableArt { font-size: 34px; padding: 5px 20px; box-shadow: 0 14px 0 -6px #2a1c0e, 0 18px 12px rgba(0,0,0,0.55); }
+#telescopeArt { font-size: 58px; }
+#lensArt { font-size: 46px; }
+
+/* ornate mirror with a glass streak */
+#mirrorGlass { position: relative; overflow: hidden; border: 6px solid #8a6a35; box-shadow: inset 0 0 0 3px #c98a2d, inset 0 0 34px rgba(0,0,0,0.8), 0 6px 14px rgba(0,0,0,0.55); }
+#mirrorGlass::after { content: ''; position: absolute; top: -30%; left: 18%; width: 34px; height: 170%; transform: rotate(24deg); background: linear-gradient(rgba(255,255,255,0.20), rgba(255,255,255,0.02)); }
+#mirrorCode { position: relative; z-index: 1; }
+#mirrorBtn.lit #mirrorGlass { box-shadow: inset 0 0 0 3px #ffe9b0, 0 0 38px rgba(127,208,255,0.85); }
+
+/* iron safe: spoke wheel, keypad dots, rivets */
+#safeBox {
+  background:
+    radial-gradient(circle at 14px 14px, #9aa7c9 4px, transparent 5px),
+    radial-gradient(circle at calc(100% - 14px) 14px, #9aa7c9 4px, transparent 5px),
+    radial-gradient(circle at 14px calc(100% - 14px), #9aa7c9 4px, transparent 5px),
+    radial-gradient(circle at calc(100% - 14px) calc(100% - 14px), #9aa7c9 4px, transparent 5px),
+    linear-gradient(#55617a, #333d55 55%, #232c42);
+  border: 5px solid #141a28; box-shadow: inset 0 0 0 3px rgba(188,211,255,0.22), 0 7px 15px rgba(0,0,0,0.6);
+}
+#safeDoor { font-size: 0; }
+#safeWheel {
+  position: absolute; left: 20px; top: 50%; transform: translateY(-50%); width: 66px; height: 66px; border-radius: 50%;
+  background: conic-gradient(from 20deg, #c98a2d 0 14deg, #6b4d12 14deg 60deg, #c98a2d 60deg 74deg, #6b4d12 74deg 120deg, #c98a2d 120deg 134deg, #6b4d12 134deg 180deg, #c98a2d 180deg 194deg, #6b4d12 194deg 240deg, #c98a2d 240deg 254deg, #6b4d12 254deg 300deg, #c98a2d 300deg 314deg, #6b4d12 314deg 360deg);
+  border: 5px solid #2c2114; box-shadow: inset 0 0 0 6px #8a6a35, 0 3px 8px rgba(0,0,0,0.6);
+}
+#safePad { position: absolute; right: 22px; top: 50%; transform: translateY(-50%); display: grid; grid-template-columns: repeat(3, 15px); gap: 7px; padding: 10px; background: #10162a; border: 2.5px solid #8a6a35; border-radius: 9px; }
+#safePad i { width: 15px; height: 15px; border-radius: 4px; background: linear-gradient(#3d4f7e, #26336e); border: 1.5px solid #54432c; }
+#safeBtn.open #safeWheel, #safeBtn.open #safePad { display: none; }
+#safeBtn.open #safeBox { background: radial-gradient(circle at 50% 45%, #274b7a, #10162a 72%); }
+
+/* plank-and-iron crystal door */
+#door {
+  background:
+    linear-gradient(rgba(18,18,24,0.88), rgba(18,18,24,0.88)) 0 196px / 100% 14px no-repeat,
+    linear-gradient(rgba(18,18,24,0.88), rgba(18,18,24,0.88)) 0 404px / 100% 14px no-repeat,
+    repeating-linear-gradient(90deg, #503a22 0 56px, #3d2a16 56px 60px);
+  box-shadow: inset 0 0 44px rgba(0,0,0,0.65), 0 8px 20px rgba(0,0,0,0.55);
+}
+#leverArm { box-shadow: inset 0 0 0 3px rgba(255,202,122,0.4), 0 5px 10px rgba(0,0,0,0.55); }
+#slotDiamond { text-shadow: 0 0 12px rgba(188,211,255,0.55); }
+
+/* keypad sits between journal and mirror, covering neither */
+#keypadOverlay { left: 498px; top: 104px; }
+
+/* constellation tracing panel */
+#constellationPanel {
+  position: absolute; left: 50%; top: 16px; transform: translateX(-50%); width: 652px; z-index: 7;
+  background: linear-gradient(rgba(16,24,54,0.98), rgba(9,14,36,0.98));
+  border: 3px solid #ffca7a; border-radius: 16px; box-shadow: 0 16px 42px rgba(0,0,0,0.8);
+  padding: 12px 16px 10px;
+}
+#constellationPanel[hidden] { display: none; }
+#constellationHead { display: flex; align-items: center; gap: 14px; }
+#constellationHeading { font-size: 19px; font-weight: bold; color: #ffe9b0; white-space: nowrap; }
+#constellationProgress { font-size: 16px; font-weight: bold; color: #ffca7a; letter-spacing: 2px; white-space: nowrap; }
+#constellationClose { margin-left: auto; font-size: 16px; font-weight: bold; cursor: pointer; width: 30px; height: 30px; border-radius: 8px; border: 2px solid #8a6a35; background: #2c2114; color: #ffd98f; }
+#constellationClue { font-size: 14.5px; font-weight: bold; color: #bcd3ff; text-align: center; padding: 7px 4px 9px; }
+#constellationSky {
+  position: relative; height: 300px; border-radius: 12px; overflow: hidden;
+  background:
+    radial-gradient(circle at 18% 30%, rgba(255,255,255,0.9) 1.4px, transparent 2.4px),
+    radial-gradient(circle at 42% 74%, rgba(255,255,255,0.8) 1.2px, transparent 2.2px),
+    radial-gradient(circle at 63% 18%, rgba(255,255,255,0.9) 1.5px, transparent 2.5px),
+    radial-gradient(circle at 82% 66%, rgba(255,255,255,0.75) 1.2px, transparent 2.2px),
+    radial-gradient(circle at 30% 52%, rgba(255,255,255,0.65) 1.1px, transparent 2px),
+    radial-gradient(circle at 92% 24%, rgba(255,255,255,0.85) 1.3px, transparent 2.3px),
+    radial-gradient(circle at 55% 88%, rgba(255,255,255,0.7) 1.2px, transparent 2.2px),
+    radial-gradient(circle at 8% 84%, rgba(255,255,255,0.8) 1.3px, transparent 2.3px),
+    linear-gradient(#0a1230, #1c2c5e 70%, #27407e);
+  border: 2px solid #3a4568; box-shadow: inset 0 0 44px rgba(0,0,0,0.65);
+}
+#constellationSvg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.starBtn {
+  position: absolute; transform: translate(-50%, -50%); cursor: pointer; background: none; border: none;
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px; z-index: 2;
+}
+.starBtn .starDot { font-size: 34px; line-height: 1; color: #bcd3ff; text-shadow: 0 0 12px rgba(188,211,255,0.9); }
+.starBtn:hover .starDot { color: #fff; }
+.starBtn.lit .starDot { font-size: 42px; color: #ffd98f; text-shadow: 0 0 20px rgba(255,202,122,1); }
+.starBtn .starName { font-size: 14px; font-weight: bold; color: #fff7e0; background: rgba(10,12,24,0.85); border: 1.5px solid #7fd0ff; border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+.starBtn.lit .starName { border-color: #ffca7a; background: rgba(61,47,18,0.92); }
+.starBtn:focus-visible, #constellationClose:focus-visible { outline: 3px solid #7fd0ff; outline-offset: 2px; }
+#constellationFoot { font-size: 12.5px; color: #9aa7c9; text-align: center; padding-top: 8px; }
+
+/* victory: 12 badges in a compact 3-column grid */
+.screen.win { gap: 7px; padding-top: 16px; }
+.screen.win h1 { font-size: 40px; }
+.badgeGrid { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.badgeCard { padding: 3px 7px; }
+.badgeCardIcon { font-size: 15px; }
+.badgeCardName { font-size: 13px; }
+.badgeCardState { font-size: 11px; }
+
+/* v3 screenshot-review fixes */
+#chartMoon { white-space: nowrap; font-size: 15px; }
+#moonDialBtn { top: 96px; }
+#cabinet { top: 216px; height: 180px; }
+#cabinetGlass { flex-wrap: wrap; align-content: flex-start; }
+#cabinetDecor { position: static; flex-basis: 100%; margin-top: 4px; }
+.itemBtn.taken { display: none; }
+#tableBtn { top: 400px; }
+#safeBtn.open #safeBox {
+  background:
+    linear-gradient(rgba(255,202,122,0.35), rgba(255,202,122,0.35)) 12px 44px / calc(100% - 24px) 5px no-repeat,
+    linear-gradient(rgba(255,202,122,0.35), rgba(255,202,122,0.35)) 12px 92px / calc(100% - 24px) 5px no-repeat,
+    radial-gradient(circle at 50% 45%, #2e5a8a, #10162a 74%);
+}
+#constellationSky::before {
+  content: ''; position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 12% 58%, rgba(255,255,255,0.85) 1.2px, transparent 2.2px),
+    radial-gradient(circle at 24% 16%, rgba(255,255,255,0.9) 1.4px, transparent 2.4px),
+    radial-gradient(circle at 36% 40%, rgba(255,255,255,0.7) 1.1px, transparent 2px),
+    radial-gradient(circle at 48% 62%, rgba(255,255,255,0.85) 1.3px, transparent 2.3px),
+    radial-gradient(circle at 58% 38%, rgba(255,255,255,0.75) 1.1px, transparent 2px),
+    radial-gradient(circle at 70% 84%, rgba(255,255,255,0.8) 1.2px, transparent 2.2px),
+    radial-gradient(circle at 78% 44%, rgba(255,255,255,0.9) 1.4px, transparent 2.4px),
+    radial-gradient(circle at 88% 80%, rgba(255,255,255,0.7) 1.1px, transparent 2px),
+    radial-gradient(circle at 44% 10%, rgba(255,255,255,0.8) 1.2px, transparent 2.2px),
+    linear-gradient(112deg, transparent 30%, rgba(188,211,255,0.13) 46%, rgba(188,211,255,0.05) 58%, transparent 72%);
+}
+#constellationSky::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 52px;
+  background: #060d24; clip-path: polygon(0 100%, 0 62%, 12% 30%, 24% 58%, 38% 22%, 52% 55%, 66% 28%, 80% 60%, 92% 34%, 100% 58%, 100% 100%);
+  opacity: 0.9;
+}
+.screen.win { gap: 6px; padding-top: 12px; }
+.screen.win h1 { font-size: 36px; }
+.tierBadge { font-size: 25px; padding: 6px 22px; }
+.gradeBadge.small { font-size: 30px; width: 52px; height: 52px; line-height: 46px; }
+.tierBlurb { font-size: 15px; }
+.statCard { padding: 5px 10px; }
+.statCard .statValue { font-size: 22px; }
+.winCol { padding: 8px 12px; }
+.journalRecap .journalEntry { padding: 2px 8px; }
+.winSystems { font-size: 13.5px; font-weight: bold; color: #5e3a08; background: rgba(255,243,207,0.85); border: 2px solid #b8a888; border-radius: 9px; padding: 6px 10px; margin-top: 7px; text-align: center; }
+.screen.win .recap { font-size: 12.5px; line-height: 1.35; }
+.screen.win .screenBtn { font-size: 21px; padding: 10px 36px; }

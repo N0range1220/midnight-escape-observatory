@@ -1,8 +1,9 @@
 <!doctype html>
 <!-- index.html — page shell for Midnight Escape: the HUD with its feature
-     strip (locks, clues, Star-Notes, badges, moon phase), the one-room
-     observatory scene with 22 labelled hotspots, the clue journal panel,
-     the inventory bar, the safe keypad overlay and the screens. -->
+     strip (locks, clues, Star-Notes, badges, moon phase), the layered
+     one-room observatory scene with 23 labelled hotspots, the clue
+     journal and constellation panels, the inventory bar, the safe
+     keypad overlay and the screens. All art is inline SVG/CSS/emoji. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -34,7 +35,7 @@
       <span class="feat" id="featLocks">🔒 Locks 0/3</span>
       <span class="feat" id="featClues">📖 Clues 0</span>
       <span class="feat" id="featNotes">⭐ Notes 0/3</span>
-      <span class="feat" id="featBadges">🏅 Badges 0/8</span>
+      <span class="feat" id="featBadges">🏅 Badges 0/12</span>
       <span id="badgeIcons" aria-label="Achievement badges"></span>
       <span class="feat" id="featMoon">☾ Moon —</span>
       <button id="journalBtn" type="button">📖 Journal (J)</button>
@@ -45,71 +46,125 @@
     <svg id="roomArt" viewBox="0 0 1280 500" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#2b3350"/><stop offset="0.7" stop-color="#1d2338"/><stop offset="1" stop-color="#141a2c"/>
+          <stop offset="0" stop-color="#333d63"/><stop offset="0.55" stop-color="#232c4c"/><stop offset="1" stop-color="#161d33"/>
         </linearGradient>
         <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#0a1230"/><stop offset="1" stop-color="#1c2c5e"/>
+          <stop offset="0" stop-color="#060d2a"/><stop offset="0.6" stop-color="#12245c"/><stop offset="1" stop-color="#27407e"/>
+        </linearGradient>
+        <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#4a3420"/><stop offset="1" stop-color="#2a1c0e"/>
+        </linearGradient>
+        <linearGradient id="woodGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#5d4122"/><stop offset="1" stop-color="#3a2812"/>
         </linearGradient>
         <radialGradient id="lanternGlow" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stop-color="#ffca7a" stop-opacity="0.55"/><stop offset="1" stop-color="#ffca7a" stop-opacity="0"/>
+          <stop offset="0" stop-color="#ffca7a" stop-opacity="0.5"/><stop offset="1" stop-color="#ffca7a" stop-opacity="0"/>
         </radialGradient>
         <radialGradient id="moonGlow" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stop-color="#bcd3ff" stop-opacity="0.5"/><stop offset="1" stop-color="#bcd3ff" stop-opacity="0"/>
+          <stop offset="0" stop-color="#bcd3ff" stop-opacity="0.55"/><stop offset="1" stop-color="#bcd3ff" stop-opacity="0"/>
         </radialGradient>
+        <pattern id="brick" width="128" height="56" patternUnits="userSpaceOnUse">
+          <rect width="128" height="56" fill="none"/>
+          <path d="M0 0 H128 M0 28 H128 M64 0 V28 M0 28 V56 M128 28 V56" stroke="#10162a" stroke-width="3" opacity="0.5"/>
+          <path d="M0 2 H128 M0 30 H128" stroke="#4a587e" stroke-width="1.5" opacity="0.35"/>
+        </pattern>
+        <clipPath id="winClip"><path d="M545 232 V96 a95 82 0 0 1 190 0 V232 Z"/></clipPath>
       </defs>
       <rect width="1280" height="500" fill="url(#wallGrad)"/>
-      <rect y="432" width="1280" height="68" fill="#241a12"/>
-      <rect y="424" width="1280" height="10" fill="#3a2a1a"/>
-      <!-- stone courses -->
-      <g stroke="#11162a" stroke-width="2" opacity="0.55">
-        <path d="M0 110 H1280 M0 220 H1280 M0 330 H1280"/>
-        <path d="M160 0 V110 M480 0 V110 M800 0 V110 M1120 0 V110 M320 110 V220 M640 110 V220 M960 110 V220 M160 220 V330 M480 220 V330 M800 220 V330 M1120 220 V330"/>
+      <rect width="1280" height="436" fill="url(#brick)"/>
+      <!-- observatory dome ribs -->
+      <g fill="none" stroke="#141b31" stroke-width="10" opacity="0.65">
+        <path d="M-40 120 Q640 -190 1320 120"/>
+        <path d="M120 60 Q640 -120 1160 60" stroke-width="7"/>
+        <path d="M640 -10 V44" stroke-width="7"/>
       </g>
-      <!-- arched window with night sky -->
+      <g fill="none" stroke="#8a6a35" stroke-width="2.5" opacity="0.55">
+        <path d="M-40 126 Q640 -184 1320 126"/>
+      </g>
+      <!-- pillars -->
       <g>
-        <path d="M545 198 V88 a95 80 0 0 1 190 0 V198 Z" fill="url(#skyGrad)" stroke="#54432c" stroke-width="10"/>
-        <circle cx="640" cy="100" r="66" fill="url(#moonGlow)"/>
-        <circle cx="668" cy="82" r="22" fill="#e8efff"/>
-        <circle cx="658" cy="77" r="19" fill="#16224d"/>
-        <g fill="#dfe9ff">
-          <circle cx="575" cy="64" r="2.4"/><circle cx="600" cy="112" r="1.8"/><circle cx="705" cy="122" r="2.2"/>
-          <circle cx="690" cy="54" r="1.6"/><circle cx="560" cy="140" r="1.7"/><circle cx="720" cy="88" r="1.5"/>
-          <circle cx="625" cy="150" r="1.6"/><circle cx="585" cy="172" r="1.4"/><circle cx="700" cy="168" r="1.8"/>
-        </g>
-        <path d="M640 14 V198 M545 130 H735" stroke="#54432c" stroke-width="7"/>
+        <rect x="404" y="0" width="26" height="436" fill="#1b2340"/><rect x="404" y="0" width="5" height="436" fill="#3d4a72"/>
+        <rect x="398" y="52" width="38" height="16" fill="#2c2114" stroke="#8a6a35" stroke-width="2"/>
+        <rect x="780" y="0" width="26" height="436" fill="#1b2340"/><rect x="780" y="0" width="5" height="436" fill="#3d4a72"/>
+        <rect x="774" y="52" width="38" height="16" fill="#2c2114" stroke="#8a6a35" stroke-width="2"/>
       </g>
+      <!-- tall bookcase, left wall (behind chart/books/drawer) -->
+      <g>
+        <rect x="6" y="4" width="396" height="432" rx="8" fill="#241708"/>
+        <rect x="14" y="12" width="380" height="416" fill="#2e1f0e"/>
+        <rect x="322" y="14" width="12" height="86" rx="2" fill="#7a2d2d"/><rect x="324" y="20" width="8" height="3" fill="#ffca7a" opacity="0.55"/><rect x="336" y="17" width="14" height="83" rx="2" fill="#26336e"/><rect x="338" y="23" width="10" height="3" fill="#ffca7a" opacity="0.55"/><rect x="352" y="24" width="12" height="76" rx="2" fill="#8a5a2d"/><rect x="354" y="30" width="8" height="3" fill="#ffca7a" opacity="0.55"/><rect x="366" y="23" width="12" height="77" rx="2" fill="#6b4d12"/><rect x="368" y="29" width="8" height="3" fill="#ffca7a" opacity="0.55"/>
+        <rect x="318" y="100" width="76" height="8" fill="#453216"/>
+        <rect x="322" y="238" width="11" height="86" rx="2" fill="#96621c"/><rect x="324" y="244" width="7" height="3" fill="#ffca7a" opacity="0.55"/><rect x="335" y="241" width="14" height="83" rx="2" fill="#8a5a2d"/><rect x="337" y="247" width="10" height="3" fill="#ffca7a" opacity="0.55"/><rect x="351" y="246" width="11" height="78" rx="2" fill="#1c5f53"/><rect x="353" y="252" width="7" height="3" fill="#ffca7a" opacity="0.55"/><rect x="364" y="244" width="19" height="80" rx="2" fill="#1c5f53"/><rect x="366" y="250" width="15" height="3" fill="#ffca7a" opacity="0.55"/>
+        <rect x="318" y="324" width="76" height="8" fill="#453216"/>
+        <rect x="20" y="361" width="18" height="63" rx="2" fill="#7a2d2d"/><rect x="22" y="367" width="14" height="3" fill="#ffca7a" opacity="0.55"/><rect x="40" y="354" width="11" height="70" rx="2" fill="#6b4d12"/><rect x="42" y="360" width="7" height="3" fill="#ffca7a" opacity="0.55"/><rect x="53" y="356" width="16" height="68" rx="2" fill="#26336e"/><rect x="55" y="362" width="12" height="3" fill="#ffca7a" opacity="0.55"/><rect x="71" y="357" width="14" height="67" rx="2" fill="#96621c"/><rect x="73" y="363" width="10" height="3" fill="#ffca7a" opacity="0.55"/><rect x="87" y="358" width="12" height="66" rx="2" fill="#96621c"/><rect x="89" y="364" width="8" height="3" fill="#ffca7a" opacity="0.55"/><rect x="101" y="357" width="16" height="67" rx="2" fill="#24506b"/><rect x="103" y="363" width="12" height="3" fill="#ffca7a" opacity="0.55"/><rect x="119" y="352" width="15" height="72" rx="2" fill="#3d2a5e"/><rect x="121" y="358" width="11" height="3" fill="#ffca7a" opacity="0.55"/><rect x="136" y="353" width="19" height="71" rx="2" fill="#6b4d12"/><rect x="138" y="359" width="15" height="3" fill="#ffca7a" opacity="0.55"/><rect x="157" y="360" width="12" height="64" rx="2" fill="#7a2d2d"/><rect x="159" y="366" width="8" height="3" fill="#ffca7a" opacity="0.55"/><rect x="171" y="361" width="16" height="63" rx="2" fill="#1c5f53"/><rect x="173" y="367" width="12" height="3" fill="#ffca7a" opacity="0.55"/><rect x="189" y="352" width="12" height="72" rx="2" fill="#1c5f53"/><rect x="191" y="358" width="8" height="3" fill="#ffca7a" opacity="0.55"/><rect x="203" y="353" width="15" height="71" rx="2" fill="#1c5f53"/><rect x="205" y="359" width="11" height="3" fill="#ffca7a" opacity="0.55"/><rect x="220" y="358" width="12" height="66" rx="2" fill="#7a2d2d"/><rect x="222" y="364" width="8" height="3" fill="#ffca7a" opacity="0.55"/><rect x="234" y="362" width="18" height="62" rx="2" fill="#2d5a8a"/><rect x="236" y="368" width="14" height="3" fill="#ffca7a" opacity="0.55"/><rect x="254" y="357" width="13" height="67" rx="2" fill="#2d5a8a"/><rect x="256" y="363" width="9" height="3" fill="#ffca7a" opacity="0.55"/><rect x="269" y="362" width="14" height="62" rx="2" fill="#7a2d2d"/><rect x="271" y="368" width="10" height="3" fill="#ffca7a" opacity="0.55"/><rect x="285" y="361" width="12" height="63" rx="2" fill="#26336e"/><rect x="287" y="367" width="8" height="3" fill="#ffca7a" opacity="0.55"/><rect x="299" y="355" width="19" height="69" rx="2" fill="#26336e"/><rect x="301" y="361" width="15" height="3" fill="#ffca7a" opacity="0.55"/><rect x="320" y="358" width="18" height="66" rx="2" fill="#7a2d2d"/><rect x="322" y="364" width="14" height="3" fill="#ffca7a" opacity="0.55"/><rect x="340" y="355" width="19" height="69" rx="2" fill="#2d5a8a"/><rect x="342" y="361" width="15" height="3" fill="#ffca7a" opacity="0.55"/><rect x="361" y="355" width="11" height="69" rx="2" fill="#5d3a73"/><rect x="363" y="361" width="7" height="3" fill="#ffca7a" opacity="0.55"/><rect x="374" y="358" width="16" height="66" rx="2" fill="#7a2d2d"/><rect x="376" y="364" width="12" height="3" fill="#ffca7a" opacity="0.55"/>
+        <rect x="14" y="424" width="380" height="9" fill="#453216"/>
+        <rect x="318" y="336" width="76" height="88" fill="#241708"/>
+        <rect x="324" y="347" width="12" height="73" rx="2" fill="#24506b"/><rect x="326" y="353" width="8" height="3" fill="#ffca7a" opacity="0.55"/><rect x="338" y="347" width="16" height="73" rx="2" fill="#3d2a5e"/><rect x="340" y="353" width="12" height="3" fill="#ffca7a" opacity="0.55"/><rect x="356" y="354" width="17" height="66" rx="2" fill="#3d2a5e"/><rect x="358" y="360" width="13" height="3" fill="#ffca7a" opacity="0.55"/>
+      </g>
+      <!-- arched window: night sky, moon, mountains, pines -->
+      <g>
+        <path d="M532 240 V96 a108 92 0 0 1 216 0 V240 Z" fill="#3a2a14"/>
+        <g clip-path="url(#winClip)">
+          <rect x="540" y="8" width="200" height="228" fill="url(#skyGrad)"/>
+          <circle cx="574" cy="37" r="2.2" fill="#dfe9ff" opacity="0.75"/><circle cx="685" cy="80" r="1.9" fill="#dfe9ff" opacity="0.65"/><circle cx="732" cy="37" r="1.8" fill="#dfe9ff" opacity="0.87"/><circle cx="706" cy="39" r="1.3" fill="#dfe9ff" opacity="0.82"/><circle cx="658" cy="74" r="2.0" fill="#dfe9ff" opacity="0.71"/><circle cx="594" cy="99" r="2.5" fill="#dfe9ff" opacity="0.82"/><circle cx="569" cy="149" r="2.2" fill="#dfe9ff" opacity="0.87"/><circle cx="611" cy="60" r="1.3" fill="#dfe9ff" opacity="0.45"/><circle cx="681" cy="124" r="2.6" fill="#dfe9ff" opacity="0.87"/><circle cx="641" cy="32" r="2.0" fill="#dfe9ff" opacity="0.91"/><circle cx="641" cy="46" r="1.6" fill="#dfe9ff" opacity="0.54"/><circle cx="723" cy="154" r="2.5" fill="#dfe9ff" opacity="0.78"/><circle cx="638" cy="33" r="1.6" fill="#dfe9ff" opacity="0.99"/><circle cx="696" cy="52" r="1.4" fill="#dfe9ff" opacity="0.76"/><circle cx="562" cy="126" r="2.3" fill="#dfe9ff" opacity="0.99"/><circle cx="646" cy="35" r="2.1" fill="#dfe9ff" opacity="0.97"/><circle cx="578" cy="95" r="2.0" fill="#dfe9ff" opacity="0.98"/><circle cx="719" cy="129" r="2.1" fill="#dfe9ff" opacity="0.84"/><circle cx="621" cy="117" r="1.6" fill="#dfe9ff" opacity="0.94"/><circle cx="631" cy="53" r="1.1" fill="#dfe9ff" opacity="0.46"/><circle cx="650" cy="104" r="1.0" fill="#dfe9ff" opacity="0.84"/><circle cx="559" cy="26" r="1.1" fill="#dfe9ff" opacity="0.63"/><circle cx="643" cy="58" r="1.8" fill="#dfe9ff" opacity="0.75"/><circle cx="681" cy="148" r="1.9" fill="#dfe9ff" opacity="0.58"/><circle cx="635" cy="77" r="1.2" fill="#dfe9ff" opacity="0.81"/><circle cx="613" cy="78" r="2.4" fill="#dfe9ff" opacity="0.48"/><circle cx="668" cy="113" r="1.1" fill="#dfe9ff" opacity="0.85"/><circle cx="695" cy="32" r="1.3" fill="#dfe9ff" opacity="0.74"/><circle cx="574" cy="44" r="1.7" fill="#dfe9ff" opacity="0.93"/><circle cx="562" cy="137" r="2.4" fill="#dfe9ff" opacity="0.50"/><circle cx="668" cy="97" r="1.0" fill="#dfe9ff" opacity="0.50"/><circle cx="687" cy="51" r="1.7" fill="#dfe9ff" opacity="0.71"/><circle cx="707" cy="151" r="1.3" fill="#dfe9ff" opacity="0.45"/><circle cx="620" cy="155" r="2.3" fill="#dfe9ff" opacity="0.61"/><circle cx="676" cy="126" r="2.3" fill="#dfe9ff" opacity="0.81"/><circle cx="638" cy="44" r="1.3" fill="#dfe9ff" opacity="0.48"/><circle cx="683" cy="25" r="1.5" fill="#dfe9ff" opacity="0.48"/><circle cx="636" cy="154" r="1.8" fill="#dfe9ff" opacity="0.48"/><circle cx="641" cy="144" r="1.1" fill="#dfe9ff" opacity="0.49"/><circle cx="707" cy="77" r="2.5" fill="#dfe9ff" opacity="0.76"/><circle cx="655" cy="22" r="1.1" fill="#dfe9ff" opacity="0.81"/><circle cx="652" cy="63" r="1.4" fill="#dfe9ff" opacity="0.82"/><circle cx="606" cy="56" r="1.2" fill="#dfe9ff" opacity="0.81"/><circle cx="632" cy="155" r="2.5" fill="#dfe9ff" opacity="0.46"/><circle cx="662" cy="100" r="1.2" fill="#dfe9ff" opacity="0.75"/><circle cx="641" cy="36" r="1.6" fill="#dfe9ff" opacity="0.49"/>
+          <circle cx="700" cy="74" r="58" fill="url(#moonGlow)"/>
+          <circle cx="702" cy="72" r="27" fill="#eef3ff"/>
+          <circle cx="690" cy="64" r="23" fill="#16265c"/>
+          <path d="M540 232 L600 168 L648 206 L696 158 L740 232 Z" fill="#0d1838"/>
+          <path d="M540 232 L584 190 L626 220 L676 184 L740 232 Z" fill="#081126"/>
+          <g fill="#050b1e">
+            <path d="M566 232 l10-34 10 34z"/><path d="M612 232 l9-28 9 28z"/>
+            <path d="M668 232 l10-32 10 32z"/><path d="M706 232 l8-24 8 24z"/>
+          </g>
+        </g>
+        <path d="M545 232 V96 a95 82 0 0 1 190 0 V232 Z" fill="none" stroke="#6b4a26" stroke-width="9"/>
+        <path d="M640 16 V232 M545 132 H735" stroke="#54432c" stroke-width="7"/>
+        <rect x="528" y="232" width="224" height="14" rx="4" fill="#453216"/>
+        <!-- curtains -->
+        <path d="M532 30 q26 90 6 206 l30 0 q-14-110-8-206z" fill="#4a2436" opacity="0.92"/>
+        <path d="M748 30 q-26 90-6 206 l-30 0 q14-110 8-206z" fill="#4a2436" opacity="0.92"/>
+        <path d="M532 30 q26 90 6 206" fill="none" stroke="#ffca7a" stroke-width="2.5" opacity="0.6"/>
+        <path d="M748 30 q-26 90-6 206" fill="none" stroke="#ffca7a" stroke-width="2.5" opacity="0.6"/>
+      </g>
+      <!-- moonlight beam to the floor -->
+      <polygon points="560,236 724,236 880,452 640,452" fill="#bcd3ff" opacity="0.10"/>
       <!-- zone glows -->
-      <ellipse cx="200" cy="250" rx="230" ry="235" fill="url(#lanternGlow)" opacity="0.5"/>
-      <ellipse cx="640" cy="310" rx="220" ry="205" fill="url(#lanternGlow)" opacity="0.65"/>
-      <ellipse cx="1040" cy="250" rx="240" ry="235" fill="url(#moonGlow)" opacity="0.55"/>
+      <ellipse cx="200" cy="240" rx="240" ry="235" fill="url(#lanternGlow)" opacity="0.55"/>
+      <ellipse cx="640" cy="320" rx="230" ry="200" fill="url(#lanternGlow)" opacity="0.6"/>
+      <ellipse cx="1060" cy="250" rx="240" ry="235" fill="url(#moonGlow)" opacity="0.5"/>
       <!-- hanging lanterns -->
       <g>
-        <line x1="640" y1="0" x2="640" y2="30" stroke="#0d0d12" stroke-width="4"/>
-        <rect x="623" y="30" width="34" height="42" rx="6" fill="#2c2114" stroke="#8a6a35" stroke-width="3"/>
-        <circle cx="640" cy="51" r="10" fill="#ffd98f"/>
-        <line x1="180" y1="0" x2="180" y2="22" stroke="#0d0d12" stroke-width="3"/>
-        <rect x="167" y="22" width="26" height="32" rx="5" fill="#2c2114" stroke="#8a6a35" stroke-width="2"/>
-        <circle cx="180" cy="38" r="7" fill="#ffd98f"/>
-        <line x1="1080" y1="0" x2="1080" y2="22" stroke="#0d0d12" stroke-width="3"/>
-        <rect x="1067" y="22" width="26" height="32" rx="5" fill="#2c2114" stroke="#8a6a35" stroke-width="2"/>
-        <circle cx="1080" cy="38" r="7" fill="#ffd98f"/>
+        <line x1="640" y1="0" x2="640" y2="26" stroke="#0d0d12" stroke-width="4"/>
+        <rect x="622" y="26" width="36" height="44" rx="7" fill="#2c2114" stroke="#c98a2d" stroke-width="3"/>
+        <circle cx="640" cy="48" r="11" fill="#ffd98f"/><circle cx="640" cy="48" r="26" fill="url(#lanternGlow)"/>
+        <line x1="1086" y1="0" x2="1086" y2="18" stroke="#0d0d12" stroke-width="3"/>
+        <rect x="1072" y="18" width="28" height="34" rx="6" fill="#2c2114" stroke="#c98a2d" stroke-width="2.5"/>
+        <circle cx="1086" cy="35" r="8" fill="#ffd98f"/><circle cx="1086" cy="35" r="20" fill="url(#lanternGlow)"/>
       </g>
-      <!-- bookshelf props, left wall -->
-      <g opacity="0.9">
-        <rect x="18" y="392" width="150" height="8" fill="#453216"/>
-        <rect x="28" y="360" width="16" height="32" fill="#5d3a73"/><rect x="46" y="364" width="14" height="28" fill="#96621c"/>
-        <rect x="62" y="358" width="16" height="34" fill="#26336e"/><rect x="80" y="366" width="13" height="26" fill="#1c5f53"/>
-        <circle cx="128" cy="374" r="16" fill="none" stroke="#8a6a35" stroke-width="3"/>
-        <path d="M112 374 H144 M128 358 V390" stroke="#8a6a35" stroke-width="2"/>
+      <!-- wooden floor in perspective -->
+      <polygon points="0,436 1280,436 1280,500 0,500" fill="url(#floorGrad)"/>
+      <g stroke="#1c1208" stroke-width="3" opacity="0.8">
+        <path d="M0 452 H1280 M0 472 H1280"/>
+        <path d="M120 436 L40 500 M320 436 L280 500 M520 436 L510 500 M720 436 L740 500 M920 436 L970 500 M1120 436 L1200 500"/>
       </g>
+      <rect y="428" width="1280" height="10" fill="#3a2a1a"/>
       <!-- star rug -->
-      <ellipse cx="640" cy="462" rx="340" ry="24" fill="#3d2436" opacity="0.85"/>
-      <ellipse cx="640" cy="462" rx="268" ry="17" fill="#54304a" opacity="0.85"/>
-      <ellipse cx="640" cy="462" rx="180" ry="11" fill="none" stroke="#ffca7a" stroke-width="1.5" opacity="0.6"/>
-      <g fill="#ffca7a" opacity="0.8">
-        <path d="M470 462 l4 8 8 1 -6 6 1 8 -7-4 -7 4 1-8 -6-6 8-1z"/>
-        <path d="M800 462 l4 8 8 1 -6 6 1 8 -7-4 -7 4 1-8 -6-6 8-1z"/>
+      <ellipse cx="640" cy="466" rx="370" ry="27" fill="#3d2436"/>
+      <ellipse cx="640" cy="466" rx="300" ry="21" fill="#54304a"/>
+      <ellipse cx="640" cy="466" rx="205" ry="14" fill="none" stroke="#ffca7a" stroke-width="2" opacity="0.65"/>
+      <g fill="#ffca7a" opacity="0.85" font-size="17">
+        <text x="452" y="472">★</text><text x="628" y="474">☾</text><text x="800" y="472">★</text>
       </g>
+      <!-- floor props: crates, book stacks, bottles -->
+      <g>
+        <rect x="18" y="452" width="52" height="40" rx="4" fill="url(#woodGrad)" stroke="#241708" stroke-width="3"/>
+        <path d="M18 452 L70 492 M70 452 L18 492" stroke="#241708" stroke-width="3" opacity="0.6"/>
+        <rect x="84" y="470" width="58" height="12" rx="3" fill="#5d3a73"/><rect x="90" y="458" width="48" height="12" rx="3" fill="#96621c"/>
+        <rect x="1150" y="458" width="56" height="34" rx="4" fill="url(#woodGrad)" stroke="#241708" stroke-width="3"/>
+        <path d="M1150 458 L1206 492 M1206 458 L1150 492" stroke="#241708" stroke-width="3" opacity="0.6"/>
+      </g>
+      <!-- drifting dust sparkles -->
+      <g fill="#ffe9b0"><circle cx="40" cy="340" r="1.1" fill="#dfe9ff" opacity="0.81"/><circle cx="1175" cy="81" r="0.9" fill="#dfe9ff" opacity="0.51"/><circle cx="705" cy="133" r="1.3" fill="#dfe9ff" opacity="0.84"/><circle cx="278" cy="271" r="1.0" fill="#dfe9ff" opacity="0.72"/><circle cx="1135" cy="352" r="0.9" fill="#dfe9ff" opacity="0.68"/><circle cx="368" cy="31" r="1.5" fill="#dfe9ff" opacity="0.80"/><circle cx="350" cy="312" r="1.3" fill="#dfe9ff" opacity="0.69"/><circle cx="42" cy="59" r="1.6" fill="#dfe9ff" opacity="0.95"/><circle cx="696" cy="347" r="1.3" fill="#dfe9ff" opacity="0.53"/><circle cx="185" cy="147" r="1.6" fill="#dfe9ff" opacity="0.89"/><circle cx="1080" cy="372" r="1.0" fill="#dfe9ff" opacity="0.59"/><circle cx="155" cy="326" r="1.6" fill="#dfe9ff" opacity="0.67"/><circle cx="787" cy="89" r="1.6" fill="#dfe9ff" opacity="0.93"/><circle cx="1221" cy="338" r="1.6" fill="#dfe9ff" opacity="0.46"/><circle cx="929" cy="156" r="1.6" fill="#dfe9ff" opacity="0.89"/><circle cx="1084" cy="338" r="1.0" fill="#dfe9ff" opacity="0.88"/><circle cx="162" cy="361" r="1.6" fill="#dfe9ff" opacity="0.57"/><circle cx="1026" cy="205" r="1.1" fill="#dfe9ff" opacity="0.89"/><circle cx="308" cy="39" r="1.0" fill="#dfe9ff" opacity="0.63"/><circle cx="1085" cy="397" r="1.1" fill="#dfe9ff" opacity="0.80"/><circle cx="518" cy="403" r="1.3" fill="#dfe9ff" opacity="0.97"/><circle cx="171" cy="399" r="1.0" fill="#dfe9ff" opacity="0.98"/><circle cx="354" cy="71" r="1.2" fill="#dfe9ff" opacity="0.85"/><circle cx="413" cy="260" r="1.3" fill="#dfe9ff" opacity="0.66"/><circle cx="733" cy="127" r="1.4" fill="#dfe9ff" opacity="0.45"/><circle cx="1159" cy="235" r="1.4" fill="#dfe9ff" opacity="0.86"/></g>
     </svg>
     <div id="windowGlow" aria-hidden="true"></div>
 
@@ -141,6 +196,10 @@
 
     <!-- MIDDLE: moon dial + globe + cabinet + table/lens + telescope + rug -->
     <section class="zone" id="zoneMid">
+      <button class="hotspot" id="constellationBtn" type="button" data-action="constellation" title="Constellation star map — trace 5 stars in clue order">
+        <span id="constellationArt"><span class="cStar" style="left:16%;top:26%">✦</span><span class="cStar" style="left:38%;top:62%">★</span><span class="cStar" style="left:56%;top:20%">✦</span><span class="cStar" style="left:74%;top:56%">★</span><span class="cStar" style="left:88%;top:28%">✦</span></span>
+        <span class="chip" id="constellationChip">✦ Constellation</span>
+      </button>
       <button class="hotspot" id="moonDialBtn" type="button" data-action="moon" title="Moon Dial — click to turn the phase">
         <span id="moonDialFace"><span id="moonGlyph">🌑</span></span>
         <span id="moonCaption">→ 🌕 Full Moon</span>
@@ -151,9 +210,14 @@
       </button>
       <div id="cabinet">
         <div id="cabinetGlass">
+          <div id="cabinetTitle" aria-hidden="true">⚗ ALCHEMY ⚗</div>
           <button class="itemBtn" id="flaskBtn" type="button" data-action="flask"><span class="itemIcon">⚗</span><span class="chip">Empty Flask</span></button>
           <button class="itemBtn" id="herbBtn" type="button" data-action="herb"><span class="itemIcon">🌿</span><span class="chip">Moon Herb</span></button>
-          <div id="cabinetDecor" aria-hidden="true">🫙 🧴 📚</div>
+          <div id="cabinetDecor" aria-hidden="true">
+            <div class="cabShelf"><span>🫙</span><span>🧴</span><span>🍶</span><span>🫙</span><span>🧪</span></div>
+            <div class="cabShelf"><span>📚</span><span>🕯</span><span>🍾</span><span>🫙</span><span>📖</span></div>
+            <div class="cabShelf"><span>🧴</span><span>🍶</span><span>📚</span><span>🧪</span><span>🫙</span></div>
+          </div>
         </div>
         <button class="hotspot" id="cabinetBtn" type="button" data-action="cabinet">
           <span id="cabinetDoor"><span id="keyhole">🔒</span></span>
@@ -181,7 +245,7 @@
         <span class="chip" id="mirrorChip">Dark Mirror</span>
       </button>
       <button class="hotspot" id="safeBtn" type="button" data-action="safe">
-        <span id="safeBox"><span id="safeDoor">🔢</span><span id="crystalInSafe">◆</span></span>
+        <span id="safeBox"><span id="safeWheel" aria-hidden="true"></span><span id="safePad" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="safeDoor">🔢</span><span id="crystalInSafe">◆</span></span>
         <span class="chip" id="safeChip">Safe — 4-digit keypad</span>
       </button>
       <button class="hotspot mini" id="plantBtn" type="button" data-action="inspect-plant" title="Moon Plant — examinable">
@@ -219,6 +283,21 @@
       </div>
       <div id="keypadHint">Keyboard digits work too · Esc closes · code is in your journal (J)</div>
     </div>
+
+    <div id="constellationPanel" hidden aria-label="Constellation tracing panel">
+      <div id="constellationHead">
+        <span id="constellationHeading">✦ Constellation — trace the 5 stars</span>
+        <span id="constellationProgress">☆ ☆ ☆ ☆ ☆ 0/5</span>
+        <button id="constellationClose" type="button" aria-label="Close constellation panel">✕</button>
+      </div>
+      <div id="constellationClue"></div>
+      <div id="constellationSky">
+        <svg id="constellationSvg" viewBox="0 0 560 300" preserveAspectRatio="none" aria-hidden="true">
+          <polyline id="constellationLine" points="" fill="none" stroke="#ffca7a" stroke-width="3" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div id="constellationFoot">Click the named stars in the journal's order. Wrong star resets the tracing — no lantern penalty. Completing it restores +20s.</div>
+    </div>
   </main>
 
   <aside id="journalPanel" hidden aria-label="Clue journal">
@@ -236,7 +315,7 @@
   <footer id="inventoryBar">
     <div id="inventoryLabel">INVENTORY<span id="inventoryHelp">Click an item to select it, then click where to use it. Select one item, then click another to combine.</span></div>
     <div id="inventorySlots"></div>
-    <div id="controlsHelp">Mouse: click the 22 hotspots · Keys: digits = keypad · J journal · H hint · M mute · Esc close · R restart · ⭐ 3 Star-Notes hide at the telescope, globe and portrait</div>
+    <div id="controlsHelp">Mouse: click the 23 hotspots · Keys: digits = keypad · J journal · H hint · M mute · Esc close · R restart · ⭐ 3 Star-Notes hide at the telescope, globe and portrait · ✦ trace the constellation for +20s</div>
   </footer>
 
   <div id="screenOverlay"></div>
