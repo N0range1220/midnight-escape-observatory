@@ -1,18 +1,19 @@
 // game.js — wiring and flow: input, the lantern timer, badge toasts,
-// journal toggling, screen changes, staged screenshot scenes
-// (?shot=cover|keypad|moon|victory|title|fail) and the small test hook
-// the automated playthrough uses.
+// journal and constellation panels, screen changes, staged screenshot
+// scenes (?shot=cover|keypad|constellation|victory|title|fail) and the
+// small test hook the automated playthrough uses.
 
 import { createAudio } from './audio.js';
 import {
-  applyHint, clickCabinet, clickMirror, combineItems, cycleDial, inspect,
-  insertCrystal, isRecipe, keypadClear, keypadDigit, openKeypad,
+  applyHint, clickCabinet, clickConstellationStar, clickMirror,
+  closeConstellation, combineItems, cycleDial, inspect, insertCrystal,
+  isRecipe, keypadClear, keypadDigit, openConstellation, openKeypad,
   pickupFlask, pickupHerb, pickupLens, pressBook, pullLever, rotateMoon,
   submitCode, takeCrystal, takeKey, tickTimer,
 } from './puzzles.js';
 import { buildBooks, renderScene } from './scene.js';
 import { ITEMS, badgeById, createState, hintFor } from './state.js';
-import { buildKeypad, hideScreen, renderHud, renderInventory, renderJournal, renderKeypad, showFailure, showTitle, showVictory } from './ui.js';
+import { buildKeypad, hideScreen, renderConstellation, renderHud, renderInventory, renderJournal, renderKeypad, showFailure, showTitle, showVictory } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(window.location.search);
@@ -34,6 +35,13 @@ function renderAll() {
   renderInventory(state, onInventoryItem);
   renderKeypad(state);
   renderJournal(state);
+  renderConstellation(state, onConstellationStar);
+}
+
+function onConstellationStar(name) {
+  if (state.phase !== 'playing') return;
+  audio.unlock();
+  act(clickConstellationStar(state, name));
 }
 
 function act(result) {
@@ -96,6 +104,8 @@ function onAction(action, el) {
     case 'herb': act(pickupHerb(state)); break;
     case 'lens': act(pickupLens(state)); break;
     case 'moon': act(rotateMoon(state)); break;
+    case 'constellation': act(openConstellation(state)); break;
+    case 'constellation-close': act(closeConstellation(state)); break;
     case 'mirror': act(clickMirror(state)); break;
     case 'safe':
       if (state.safeOpen) act(takeCrystal(state));
@@ -191,9 +201,22 @@ function solveThroughMirror() {
   clickMirror(state);
 }
 
+function solveConstellation() {
+  state.timeLeft = Math.min(state.timeLeft, 300); // staged: reward lands in full
+  openConstellation(state);
+  for (const name of state.puzzles.constellationOrder) clickConstellationStar(state, name);
+  closeConstellation(state);
+}
+
+function examineLore() {
+  for (const spot of ['clock', 'rug', 'candles', 'plant']) inspect(state, spot);
+}
+
 function solveAll() {
   solveThroughMirror();
   inspect(state, 'portrait');
+  solveConstellation();
+  examineLore();
   openKeypad(state);
   for (const d of state.puzzles.code) keypadDigit(state, d);
   submitCode(state);
@@ -215,32 +238,48 @@ function stageShot(name) {
   }
   state.phase = 'playing';
   hideScreen();
-  if (name === 'cover' || name === 'keypad') {
+  if (name === 'cover') {
+    // Rich mid-escape panorama, no panel covering the room: both first
+    // locks solved, constellation traced, all Star-Notes found, the
+    // Focused Crystal in hand and the mirror still burning with the code.
+    solveThroughMirror();
+    inspect(state, 'portrait');
+    solveConstellation();
+    examineLore();
+    openKeypad(state);
+    for (const d of state.puzzles.code) keypadDigit(state, d);
+    submitCode(state);
+    takeCrystal(state);
+    combineItems(state, 'crystal', 'lens');
+    state.timeLeft = 216; // 3:36 of lantern left
+    state.lastProgressElapsed = 144;
+    state.selected = 'focusedCrystal';
+    state.journalOpen = false;
+    state.pendingBadges = [];
+    setMessage(`Focused Crystal ready — seat it in the door slot, match the plaque dials, pull the lever. Mirror code ${state.puzzles.code} · constellation traced · 3/3 Star-Notes.`);
+  } else if (name === 'keypad') {
     solveThroughMirror();
     state.timeLeft = 252; // 4:12 of lantern left
     state.lastProgressElapsed = 108;
     state.selected = 'potion';
     state.journalOpen = true;
     state.pendingBadges = [];
-    setMessage(`The mirror burns with the safe code: ${state.puzzles.code}. Two Star-Notes found — click the safe and enter the code.`);
-    if (name === 'keypad') {
-      openKeypad(state);
-      keypadDigit(state, state.puzzles.code[0]);
-      keypadDigit(state, state.puzzles.code[1]);
-      setMessage(`Entering the mirror's code ${state.puzzles.code} on the safe keypad — the journal keeps it safe.`);
-    }
-  } else if (name === 'moon') {
+    openKeypad(state);
+    keypadDigit(state, state.puzzles.code[0]);
+    keypadDigit(state, state.puzzles.code[1]);
+    setMessage(`Entering the mirror's code ${state.puzzles.code} on the safe keypad — the journal keeps it safe.`);
+  } else if (name === 'constellation' || name === 'moon') {
     solveBooksAndCabinet();
     inspect(state, 'telescope');
-    // Leave the dial one click from tonight's phase, mid-alignment.
-    let guard = 0;
-    while (state.moonPhase !== (state.puzzles.moonTarget + 7) % 8 && guard++ < 8) rotateMoon(state);
+    openConstellation(state);
+    clickConstellationStar(state, state.puzzles.constellationOrder[0]);
+    clickConstellationStar(state, state.puzzles.constellationOrder[1]);
     state.timeLeft = 288; // 4:48 left
     state.lastProgressElapsed = 72;
     state.selected = 'potion';
-    state.journalOpen = true;
+    state.journalOpen = false;
     state.pendingBadges = [];
-    setMessage('The potion light slides off the dark mirror — turn the Moon Dial to tonight’s phase first.');
+    setMessage(`Tracing the constellation: 2 of 5 stars lit. Next in the journal's order: ${state.puzzles.constellationOrder[2]}.`);
   } else if (name === 'victory') {
     solveAll();
     state.timeLeft = 192; // escaped in 2:48 with 3:12 to spare
@@ -274,6 +313,7 @@ buildKeypad(onKeypadKey);
 buildBooks(state, onBook);
 $('hintBtn').addEventListener('click', useHint);
 $('journalBtn').addEventListener('click', toggleJournal);
+$('constellationClose').addEventListener('click', () => onAction('constellation-close'));
 $('journalClose').addEventListener('click', toggleJournal);
 $('soundBtn').addEventListener('click', () => {
   const muted = audio.toggleMute();
@@ -298,7 +338,8 @@ document.addEventListener('keydown', (e) => {
     else if (e.key === 'Escape') onAction('keypad-close');
     return;
   }
-  if (e.key === 'h' || e.key === 'H') useHint();
+  if (e.key === 'Escape' && state.constellationOpen) onAction('constellation-close');
+  else if (e.key === 'h' || e.key === 'H') useHint();
   else if (e.key === 'j' || e.key === 'J') toggleJournal();
   else if (e.key === 'm' || e.key === 'M') $('soundBtn').click();
   else if (e.key === 'Escape' && state.journalOpen) toggleJournal();

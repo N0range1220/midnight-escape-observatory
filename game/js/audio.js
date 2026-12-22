@@ -73,6 +73,8 @@ export function createAudio() {
     fail: () => tone(160, 0.3, { type: 'sawtooth', gain: 0.12, slide: -60 }),
     moon: () => { [392, 494, 587, 784].forEach((f, i) => tone(f, 0.32, { gain: 0.13, delay: i * 0.1 })); },
     badge: () => { [880, 1175].forEach((f, i) => tone(f, 0.2, { gain: 0.12, delay: i * 0.08 })); },
+    star: () => { tone(1319, 0.22, { gain: 0.12 }); tone(1760, 0.3, { gain: 0.08, delay: 0.06 }); },
+    constellation: () => { [784, 988, 1175, 1568, 2093].forEach((f, i) => tone(f, 0.34, { gain: 0.12, delay: i * 0.1 })); },
     victory: () => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.35, { gain: 0.18, delay: i * 0.13 })); },
     lose: () => { [392, 330, 262, 196].forEach((f, i) => tone(f, 0.4, { type: 'triangle', gain: 0.18, delay: i * 0.18 })); },
   };

@@ -18,7 +18,7 @@ export const ITEMS = {
   focusedCrystal: { id: 'focusedCrystal', name: 'Focused Crystal', icon: '🔆', blurb: 'Crystal seated in the Star Lens — dawn, focused.' },
 };
 
-// Eight achievement badges. Earned states show in the HUD strip during
+// Twelve achievement badges. Earned states show in the HUD strip during
 // play and in full on the victory screen.
 export const BADGES = [
   { id: 'firstLock', icon: '🔑', name: 'First Lock', how: 'Open Lock 1 — the star-chart books.' },
@@ -29,6 +29,10 @@ export const BADGES = [
   { id: 'perfectHands', icon: '✨', name: 'Perfect Hands', how: 'Escape with zero mistakes.' },
   { id: 'speedRunner', icon: '⚡', name: 'Speed Runner', how: 'Escape with 2:30 or more of light left.' },
   { id: 'dawnKeeper', icon: '🌅', name: 'Dawn Keeper', how: 'Find all 3 hidden Star-Notes.' },
+  { id: 'constellation', icon: '🌌', name: 'Constellation', how: 'Trace the 5-star constellation in clue order.' },
+  { id: 'journalKeeper', icon: '📚', name: 'Journal Keeper', how: 'Record 10 clues in your journal.' },
+  { id: 'moonKeeper', icon: '🌙', name: 'Moon Keeper', how: 'Align the Moon Dial to tonight’s phase.' },
+  { id: 'curiousEye', icon: '🧭', name: 'Curious Eye', how: 'Examine the clock, rug, candles and moon plant.' },
 ];
 
 export function badgeById(id) {
@@ -81,6 +85,12 @@ export function createState(seed) {
     notes: { telescope: false, globe: false, portrait: false },
     // lore hotspots already examined (journal lore is recorded once)
     examined: {},
+    // constellation mini-puzzle (optional, rewards lantern light)
+    constellationOpen: false,
+    constellationProgress: 0,
+    constellationSolved: false,
+    constellationResets: 0,
+    constellationReward: 0,
     // badges
     badges: [],
     pendingBadges: [],
@@ -121,6 +131,7 @@ export function secondsSinceProgress(state) {
 export function addJournal(state, id, title, text) {
   if (state.journal.some((e) => e.id === id)) return false;
   state.journal.push({ id, title, text });
+  if (state.journal.length >= 10) awardBadge(state, 'journalKeeper');
   return true;
 }
 

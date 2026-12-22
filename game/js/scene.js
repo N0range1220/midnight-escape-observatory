@@ -1,6 +1,6 @@
 // scene.js — the room's rendering: the star chart, books, drawer, cabinet,
-// moon dial, star-notes, mirror, safe and crystal door, with solved
-// traces left visible in place.
+// moon dial, constellation map, star-notes, mirror, safe and crystal
+// door, with solved traces left visible in place.
 
 import { moonPhaseAt, symbolById } from './rng.js';
 
@@ -30,7 +30,7 @@ function renderChart(state) {
   });
   $('chartOrder').innerHTML = cells.join('');
   const target = moonPhaseAt(state.puzzles.moonTarget);
-  $('chartMoon').innerHTML = `☾ Tonight: ${target.glyph} ${target.name} — set the Moon Dial`;
+  $('chartMoon').innerHTML = `☾ Tonight: ${target.glyph} ${target.name}`;
   const names = state.puzzles.dialTarget.map((id) => symbolById(id).name).join(' · ');
   const glyphs = state.puzzles.dialTarget.map((id) => symbolById(id).glyph).join(' ');
   $('plaqueOrder').innerHTML = `${glyphs}<br><small style="font-size:13px;letter-spacing:0">${names}</small>`;
@@ -75,6 +75,12 @@ function renderMiddle(state) {
   $('telescopeChip').textContent = state.notes.telescope ? 'Telescope ⭐' : 'Telescope';
   $('globeBtn').classList.toggle('noteFound', state.notes.globe);
   $('globeChip').textContent = state.notes.globe ? 'Star Globe ⭐' : 'Star Globe';
+  $('constellationBtn').classList.toggle('solved', state.constellationSolved);
+  $('constellationChip').textContent = state.constellationSolved
+    ? 'Constellation ✓'
+    : state.constellationProgress > 0
+      ? `Constellation ${state.constellationProgress}/5`
+      : '✦ Constellation';
 }
 
 function renderRight(state) {

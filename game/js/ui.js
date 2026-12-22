@@ -15,7 +15,7 @@ const $ = (id) => document.getElementById(id);
 export function renderHud(state) {
   const obj = objectiveFor(state);
   $('objectiveTitle').textContent = state.phase === 'title' ? 'Midnight Escape — The Locked Observatory' : obj.title;
-  $('objectiveNext').textContent = state.phase === 'title' ? 'Three locks, three Star-Notes and eight badges stand between you and the dawn.' : obj.next;
+  $('objectiveNext').textContent = state.phase === 'title' ? 'Three locks, three Star-Notes, a constellation and twelve badges stand between you and the dawn.' : obj.next;
   const solved = [state.booksDone, state.safeOpen, state.doorOpen];
   [1, 2, 3].forEach((n) => {
     const chip = $(`chipLock${n}`);
@@ -40,7 +40,7 @@ export function renderFeatureStrip(state) {
   $('featLocks').textContent = `🔒 Locks ${locksSolved(state)}/3`;
   $('featClues').textContent = `📖 Clues ${cluesFound(state)}`;
   $('featNotes').textContent = `⭐ Notes ${notesCount(state)}/3`;
-  $('featBadges').textContent = `🏅 Badges ${badgesCount(state)}/8`;
+  $('featBadges').textContent = `🏅 Badges ${badgesCount(state)}/12`;
   const current = moonPhaseAt(state.moonPhase);
   const target = moonPhaseAt(state.puzzles.moonTarget);
   $('featMoon').textContent = state.moonSolved
@@ -154,12 +154,48 @@ function journalRecapHtml(state) {
   if (state.journal.length === 0) return '<div class="journalEmpty">The journal stayed empty this time.</div>';
   // The victory recap shows the seven clues that mattered most, so the
   // whole screen fits without clipping; the full journal stays in game.
-  const priority = ['chart', 'moonTarget', 'mirrorCode', 'dialOrder', 'note-telescope', 'note-globe', 'note-portrait'];
+  const priority = ['chart', 'moonTarget', 'constellationSolved', 'mirrorCode', 'dialOrder', 'note-telescope', 'note-globe'];
   const picked = priority.map((id) => state.journal.find((e) => e.id === id)).filter(Boolean);
   const shown = (picked.length >= 4 ? picked : state.journal.slice(0, 7)).slice(0, 7);
   const more = state.journal.length - shown.length;
   const html = shown.map((e) => `<div class="journalEntry"><div class="journalTitle">${e.title}</div><div class="journalText">${e.text}</div></div>`).join('');
   return more > 0 ? `${html}<div class="journalMore">+ ${more} more clues in the full journal (J in game).</div>` : html;
+}
+
+// The constellation panel: five named stars over a night-sky field; the
+// traced prefix is joined by a gold line. Star buttons are rebuilt each
+// render so progress state is always exact.
+export function renderConstellation(state, onStar) {
+  const panel = $('constellationPanel');
+  panel.hidden = !state.constellationOpen;
+  if (!state.constellationOpen) return;
+  const order = state.puzzles.constellationOrder;
+  $('constellationClue').textContent = state.constellationSolved
+    ? `Traced: ${order.join(' → ')} ✓ — starlight steadied your lantern.`
+    : `Clue (journal): ${order.map((n, i) => `${i + 1} ${n}`).join(' → ')} · wrong star resets, no penalty · reward +20s`;
+  $('constellationProgress').textContent = state.constellationSolved
+    ? '★ ★ ★ ★ ★ 5/5'
+    : `${'★ '.repeat(state.constellationProgress)}${'☆ '.repeat(5 - state.constellationProgress)}${state.constellationProgress}/5`;
+  const sky = $('constellationSky');
+  sky.querySelectorAll('.starBtn').forEach((el) => el.remove());
+  const byName = Object.fromEntries(state.puzzles.constellationStars.map((s) => [s.name, s]));
+  const traced = order.slice(0, state.constellationProgress);
+  const points = traced.map((n) => `${byName[n].x * 5.6},${byName[n].y * 3}`).join(' ');
+  $('constellationLine').setAttribute('points', points);
+  for (const star of state.puzzles.constellationStars) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const idx = order.indexOf(star.name);
+    const lit = state.constellationSolved || idx < state.constellationProgress;
+    btn.className = `starBtn${lit ? ' lit' : ''}`;
+    btn.dataset.star = star.name;
+    btn.style.left = `${star.x}%`;
+    btn.style.top = `${star.y}%`;
+    btn.setAttribute('aria-label', `Star ${star.name}${lit ? ' (traced)' : ''}`);
+    btn.innerHTML = `<span class="starDot">${lit ? '★' : '✦'}</span><span class="starName">${star.name}</span>`;
+    btn.addEventListener('click', () => onStar(star.name));
+    sky.appendChild(btn);
+  }
 }
 
 export function showTitle(onStart) {
@@ -171,13 +207,13 @@ export function showTitle(onStart) {
       <h1>Midnight Escape</h1>
       <div class="subtitle">— The Locked Observatory —</div>
       <p class="story">The alchemist's observatory has sealed itself at midnight, and your lantern
-      holds <b>6:00</b> of light. Three locks bar the door — and three hidden Star-Notes, eight
-      badges and three dawn endings reward a careful eye. Everything you need is in this one room.</p>
+      holds <b>6:00</b> of light. Three locks bar the door — and three hidden Star-Notes, a five-star
+      constellation, twelve badges and three dawn endings reward a careful eye. Everything you need is in this one room.</p>
       <div class="howCards">
         <div class="howCard"><div class="howIcon">🔍</div><h2>Investigate</h2>
-          <p>Click the 22 labelled hotspots. Clues are written into your journal (J) automatically: book order, moon phase, mirror code, dial order.</p></div>
+          <p>Click the 23 labelled hotspots. Clues are written into your journal (J) automatically: book order, moon phase, constellation order, mirror code, dial order.</p></div>
         <div class="howCard"><div class="howIcon">⚗</div><h2>Combine &amp; Align</h2>
-          <p>Brew the potion, turn the Moon Dial to tonight's phase, focus the crystal in the Star Lens. Select an item, then click where to use it.</p></div>
+          <p>Brew the potion, turn the Moon Dial to tonight's phase, trace the constellation for +20s of light, focus the crystal in the Star Lens.</p></div>
         <div class="howCard"><div class="howIcon">⏱</div><h2>Beat the Lantern</h2>
           <p>Wrong moves cost seconds. Stuck? The hint names your next step for −10s. Fast, hint-free, note-complete escapes earn the Gold Dawn.</p></div>
       </div>
@@ -205,12 +241,13 @@ export function showVictory(state, onAgain) {
         <div class="statCard"><div class="statLabel">LIGHT LEFT</div><div class="statValue">${formatTime(state.timeLeft)}</div></div>
         <div class="statCard"><div class="statLabel">HINTS / MISTAKES</div><div class="statValue">${state.hintsUsed} / ${state.mistakes}</div></div>
         <div class="statCard"><div class="statLabel">STAR-NOTES</div><div class="statValue">⭐ ${notesCount(state)}/3</div></div>
-        <div class="statCard"><div class="statLabel">BADGES</div><div class="statValue">🏅 ${badgesCount(state)}/8</div></div>
+        <div class="statCard"><div class="statLabel">BADGES</div><div class="statValue">🏅 ${badgesCount(state)}/12</div></div>
       </div>
       <div class="winColumns">
         <div class="winCol">
-          <div class="winColTitle">🏅 Badges — ${badgesCount(state)} of 8 earned</div>
+          <div class="winColTitle">🏅 Badges — ${badgesCount(state)} of 12 earned</div>
           <div class="badgeGrid">${badgesGridHtml(state)}</div>
+          <div class="winSystems">✦ Constellation ${state.constellationSolved ? `traced ✓ (+${state.constellationReward}s)` : `${state.constellationProgress}/5 traced`} · 📖 ${cluesFound(state)} journal clues · 🧭 Lore examined ${['clock', 'rug', 'candles', 'plant'].filter((s) => state.examined[s]).length}/4</div>
         </div>
         <div class="winCol">
           <div class="winColTitle">📖 Journal recap — ${cluesFound(state)} clues</div>
@@ -234,7 +271,7 @@ export function showFailure(state, onRetry) {
         <div class="statCard"><div class="statLabel">LOCKS SOLVED</div><div class="statValue">${locksSolved(state)} / 3</div></div>
         <div class="statCard"><div class="statLabel">CLUES FOUND</div><div class="statValue">📖 ${cluesFound(state)}</div></div>
         <div class="statCard"><div class="statLabel">STAR-NOTES</div><div class="statValue">⭐ ${notesCount(state)}/3</div></div>
-        <div class="statCard"><div class="statLabel">BADGES</div><div class="statValue">🏅 ${badgesCount(state)}/8</div></div>
+        <div class="statCard"><div class="statLabel">BADGES</div><div class="statValue">🏅 ${badgesCount(state)}/12</div></div>
         <div class="statCard"><div class="statLabel">HINTS / MISTAKES</div><div class="statValue">${state.hintsUsed} / ${state.mistakes}</div></div>
       </div>
       <p class="recap">${recapHtml(state)}<br><b>Next try:</b> chart → books → key → cabinet → potion → moon dial → mirror → safe → crystal + lens → dials → lever. The codes change every run.</p>

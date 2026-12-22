@@ -1,12 +1,13 @@
 // puzzles.js — the three locks' rules plus the room's supporting systems:
-// the moon-phase dial, the clue journal, three hidden Star-Notes, eight
-// badges, two item combinations and the examinable lore hotspots. Each
-// action returns { ok, message, sound } and mutates the state.
+// the moon-phase dial, the five-star constellation, the clue journal,
+// three hidden Star-Notes, twelve badges, two item combinations and the
+// examinable lore hotspots. Each action returns { ok, message, sound }
+// and mutates the state.
 
 import { moonPhaseAt, nextMoonPhase, nextSymbol, symbolById } from './rng.js';
 import {
-  HINT_COST, MISTAKE_COST, addItem, addJournal, awardBadge, hasItem,
-  hasJournal, noteProgress, notesCount, removeItem,
+  HINT_COST, MISTAKE_COST, TIME_TOTAL, addItem, addJournal, awardBadge,
+  hasItem, hasJournal, noteProgress, notesCount, removeItem,
 } from './state.js';
 
 function result(ok, message, sound) {
@@ -32,12 +33,64 @@ function dialOrderText(state) {
   }).join(' · ');
 }
 
-// Reading the chart records both the book order and tonight's moon phase.
+export function constellationOrderText(state) {
+  return state.puzzles.constellationOrder.map((n, i) => `${i + 1} ${n}`).join(' → ');
+}
+
+// Reading the chart records the book order, tonight's moon phase and the
+// constellation tracing order.
 function recordChartClues(state) {
   addJournal(state, 'chart', '★ Star Chart — book order', `Press the books in this order: ${bookOrderText(state)}.`);
   const target = moonPhaseAt(state.puzzles.moonTarget);
   addJournal(state, 'moonTarget', '☾ Tonight’s moon', `The chart marks tonight as ${target.glyph} ${target.name}. Set the window Moon Dial to match, or the mirror stays dark.`);
+  addJournal(state, 'constellationClue', '✦ Constellation — tracing order', `Trace the framed star map in this order: ${constellationOrderText(state)}. A wrong star resets the tracing (no lantern penalty); completing it restores +20s of lantern light.`);
   awardBadge(state, 'starReader');
+}
+
+// ---- constellation mini-puzzle: trace five named stars in clue order ----
+
+export const CONSTELLATION_REWARD = 20;
+
+export function openConstellation(state) {
+  if (!hasJournal(state, 'constellationClue')) recordChartClues(state);
+  state.constellationOpen = true;
+  if (state.constellationSolved) {
+    return result(true, 'The traced constellation glows on the star map, five stars joined in gold.', 'star');
+  }
+  return result(true, `Trace the stars in the journal's order: ${constellationOrderText(state)}. A wrong star resets the tracing — no lantern penalty.`, 'click');
+}
+
+export function closeConstellation(state) {
+  state.constellationOpen = false;
+  return result(true, state.constellationSolved
+    ? 'You step back from the glowing star map.'
+    : 'You step back from the star map. The tracing order stays in your journal (J).', 'click');
+}
+
+export function clickConstellationStar(state, name) {
+  if (state.constellationSolved) {
+    return result(true, `${name} shines in the completed constellation.`, 'star');
+  }
+  const expected = state.puzzles.constellationOrder[state.constellationProgress];
+  if (name !== expected) {
+    state.constellationProgress = 0;
+    state.constellationResets += 1;
+    return result(false, `Wrong star — the tracing fades and resets (no lantern penalty). Begin again with ${state.puzzles.constellationOrder[0]}.`, 'fail');
+  }
+  state.constellationProgress += 1;
+  noteProgress(state);
+  if (state.constellationProgress >= 5) {
+    state.constellationSolved = true;
+    const before = state.timeLeft;
+    state.timeLeft = Math.min(TIME_TOTAL, state.timeLeft + CONSTELLATION_REWARD);
+    const gained = Math.round(state.timeLeft - before);
+    state.constellationReward = gained;
+    awardBadge(state, 'constellation');
+    addJournal(state, 'constellationSolved', '🌌 Constellation traced', `Five stars joined in order (${state.puzzles.constellationOrder.join(' → ')}). Starlight steadied the lantern: +${gained}s.`);
+    state.trail.push('Traced the five-star constellation — starlight restored lantern light.');
+    return result(true, `The five stars join in a line of gold! Starlight steadies your lantern (+${gained}s).`, 'constellation');
+  }
+  return result(true, `${name} lights up — ${state.constellationProgress} of 5 traced. Next: ${state.puzzles.constellationOrder[state.constellationProgress]}.`, 'star');
 }
 
 // ---- Lock 1: the star-chart books ----
@@ -164,6 +217,7 @@ export function rotateMoon(state) {
   const target = moonPhaseAt(state.puzzles.moonTarget);
   if (state.moonPhase === state.puzzles.moonTarget) {
     state.moonSolved = true;
+    awardBadge(state, 'moonKeeper');
     noteProgress(state);
     addJournal(state, 'moonAligned', '☾ Moon aligned', `Dial set to ${target.glyph} ${target.name}. True moonlight now reaches the dark mirror.`);
     state.trail.push(`Aligned the Moon Dial to ${target.name} — true moonlight reached the mirror.`);
@@ -301,6 +355,7 @@ export function tickTimer(state, dtSeconds) {
     state.phase = 'lost';
     state.keypadOpen = false;
     state.journalOpen = false;
+    state.constellationOpen = false;
     return true;
   }
   return false;
@@ -336,12 +391,18 @@ function collectNote(state, spot) {
   return note.message;
 }
 
+const CURIOUS_SPOTS = ['clock', 'rug', 'candles', 'plant'];
+
 export function inspect(state, what) {
+  if (CURIOUS_SPOTS.includes(what)) {
+    state.examined[what] = true;
+    if (CURIOUS_SPOTS.every((spot) => state.examined[spot])) awardBadge(state, 'curiousEye');
+  }
   switch (what) {
     case 'chart': {
       recordChartClues(state);
       const target = moonPhaseAt(state.puzzles.moonTarget);
-      return result(true, `The star chart: press ${bookOrderText(state)}. Tonight's moon: ${target.glyph} ${target.name}. Both are saved in your journal (J).`, 'click');
+      return result(true, `The star chart: press ${bookOrderText(state)}. Tonight's moon: ${target.glyph} ${target.name}. Constellation order: ${constellationOrderText(state)}. All saved in your journal (J).`, 'click');
     }
     case 'plaque': {
       addJournal(state, 'dialOrder', '☀ Dawn plaque — dial order', `Set the three door dials to: ${dialOrderText(state)}, then pull the lever.`);

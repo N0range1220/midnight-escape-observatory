@@ -1,6 +1,6 @@
 // rng.js — seeded randomness and per-run puzzle generation: the star-chart
-// book order, the moon-phase target, the safe code and the dawn-dial order
-// for one escape attempt.
+// book order, the moon-phase target, the safe code, the dawn-dial order
+// and the five-star constellation for one escape attempt.
 
 export const SYMBOLS = [
   { id: 'moon', glyph: '☾', name: 'Moon' },
@@ -73,8 +73,33 @@ export function generatePuzzles(seed) {
   if (dialStart.join() === dialTarget.join()) {
     dialStart = dialStart.map((id, i) => (i === 0 ? ids[(ids.indexOf(id) + 1) % ids.length] : id));
   }
-  return { bookOrder, shelfOrder, moonTarget, moonStart, code, dialTarget, dialStart };
+  // Constellation: five named stars at seeded positions; the journal clue
+  // lists the order to trace them in. Drawn last so earlier seed values
+  // (book order, moon, code, dials) stay stable across versions.
+  const starNames = shuffled(rand, STAR_NAMES).slice(0, 5);
+  const slots = shuffled(rand, STAR_SLOTS);
+  const constellationStars = starNames
+    .map((name, i) => ({
+      name,
+      x: Math.round((slots[i].x + (rand() * 6 - 3)) * 10) / 10,
+      y: Math.round((slots[i].y + (rand() * 8 - 4)) * 10) / 10,
+    }))
+    .sort((a, b) => a.x - b.x);
+  return {
+    bookOrder, shelfOrder, moonTarget, moonStart, code, dialTarget, dialStart,
+    constellationOrder: starNames, constellationStars,
+  };
 }
+
+// Bright stars the constellation panel can show; five are drawn per run.
+export const STAR_NAMES = ['Vega', 'Altair', 'Deneb', 'Polaris', 'Sirius', 'Capella', 'Rigel', 'Arcturus'];
+
+// Well-spread panel slots (percent coordinates) so stars never overlap;
+// each run shuffles which star sits in which slot, with a little jitter.
+const STAR_SLOTS = [
+  { x: 14, y: 30 }, { x: 34, y: 68 }, { x: 52, y: 24 },
+  { x: 70, y: 62 }, { x: 88, y: 32 },
+];
 
 export function nextSymbol(id) {
   const i = SYMBOLS.findIndex((s) => s.id === id);
